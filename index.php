@@ -9,7 +9,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 }
 
 $devMode = isset($_GET['dev']) && $_GET['dev'] === '1';
-$assetV  = '20261230e1';
+$assetV  = '20261230p1';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -208,6 +208,39 @@ $assetV  = '20261230e1';
     font-size: 11.5px;
     color: rgba(198, 184, 158, 0.56);
     line-height: 1.5;
+  }
+  .soart-link-row {
+    margin-top: 12px;
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+  }
+  .soart-link-btn {
+    background: none;
+    border: none;
+    color: rgba(224, 192, 124, 0.78);
+    font-family: Georgia, serif;
+    font-size: 12.5px;
+    font-style: italic;
+    cursor: pointer;
+    padding: 3px 6px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    transition: color 0.16s ease;
+  }
+  .soart-link-btn:hover { color: #f8e2ac; }
+  .soart-confirm-box {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border-radius: 5px;
+    background: rgba(120, 22, 30, 0.24);
+    border: 1px solid rgba(232, 86, 98, 0.45);
+  }
+  .soart-confirm-box p {
+    font-size: 12.5px;
+    color: #f3dfd2;
+    margin-bottom: 12px;
+    line-height: 1.45;
   }
 
   /* ── THE CURSED STAFF VITALS & ENGINE EXIT MODAL ── */
@@ -526,7 +559,18 @@ $assetV  = '20261230e1';
     <p class="soart-progress-label" id="loader-status">Preparing vessel systems (0%)</p>
     <div class="soart-gate-actions">
       <button id="loader-btn-board" class="soart-btn primary" type="button" disabled>Preparing Vessel&hellip;</button>
+      <button id="loader-btn-new" class="soart-btn ghost hidden" type="button">Start From the Beginning</button>
       <button id="loader-btn-exit" class="soart-btn ghost" type="button">Return to Gateway</button>
+    </div>
+    <div id="loader-replay-row" class="soart-link-row hidden">
+      <button id="loader-btn-replay" class="soart-link-btn" type="button">Replay Opening Dream (without resetting progress)</button>
+    </div>
+    <div id="loader-confirm" class="soart-confirm-box hidden">
+      <p>Start a brand-new voyage from <strong>Day 0</strong> with the Opening Dream? Your current Cursed Diary &amp; unlocked Orbs will wipe clean.</p>
+      <div class="soart-gate-actions">
+        <button id="loader-btn-confirm-new" class="soart-btn danger" type="button">Yes, Begin From Day 0</button>
+        <button id="loader-btn-cancel-new" class="soart-btn ghost" type="button">Cancel</button>
+      </div>
     </div>
     <p class="soart-gate-note">
       Engine remains dormant until you board. Inside the Cabin, click the <strong>crimson-gem Cursed Staff</strong> (or press <strong>Esc</strong>) anytime to inspect live GPU, Temperature &amp; RAM or sever the engine completely.

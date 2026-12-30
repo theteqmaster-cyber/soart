@@ -29,6 +29,7 @@ import { SoarTAudioEngine } from './audio_engine.js';
 import { Scene3DWorld } from './scene3d_world.js';
 import { Scene3DShip } from './scene3d_ship.js';
 import { Scene3DCinema } from './scene3d_cinema.js';
+import { Scene3DPrologue } from './scene3d_prologue.js';
 import { CabinRenderer } from './cabin_renderer.js';
 import { DiaryRenderer } from './diary_renderer.js';
 import { MapRenderer } from './map_renderer.js';
@@ -63,6 +64,12 @@ const WORLD_PRELOAD_GLBS = [
   'coast_headland_arch.glb',
   'coast_distant_mountains.glb',
   'wildlife_seagull.glb',
+  'landmark_wake_lighthouse.glb',
+  'landmark_trade_pier.glb',
+  'buildings_z1_human.glb',
+  'prop_rowboat_skiff.glb',
+  'char_wg_soldier_and_admiral.glb',
+  'prop_blade_of_justice.glb',
 ];
 
 export class SoarTEngine {
@@ -78,6 +85,12 @@ export class SoarTEngine {
     this.loaderBar = document.getElementById('loader-bar');
     this.loaderStatus = document.getElementById('loader-status');
     this.loaderBoardBtn = document.getElementById('loader-btn-board');
+    this.loaderNewBtn = document.getElementById('loader-btn-new');
+    this.loaderReplayRow = document.getElementById('loader-replay-row');
+    this.loaderReplayBtn = document.getElementById('loader-btn-replay');
+    this.loaderConfirmBox = document.getElementById('loader-confirm');
+    this.loaderConfirmNewBtn = document.getElementById('loader-btn-confirm-new');
+    this.loaderCancelNewBtn = document.getElementById('loader-btn-cancel-new');
     this.loaderExitBtn = document.getElementById('loader-btn-exit');
 
     this.bgVeilEl = document.getElementById('soart-bg-veil');
@@ -114,6 +127,7 @@ export class SoarTEngine {
     this.ship3d = null;
     this.world3d = null;
     this.cinema3d = null;
+    this.prologue3d = null;
 
     // Audio & Diegetic Overlays
     this.audio = new SoarTAudioEngine();
@@ -256,9 +270,18 @@ export class SoarTEngine {
     this._setLoadProgress(100, 'Vessel ready — engine resting at 0 FPS until you board');
 
     this.lifecycle = 'ready_gate';
+    const hasProgress = (this.state.active_seconds || 0) > 3.0 || (this.state.cycle_number || 1) > 1;
     if (this.loaderBoardBtn) {
       this.loaderBoardBtn.disabled = false;
-      this.loaderBoardBtn.textContent = BOOT.devMode ? 'Board Sandbox' : 'Board the Carybrl';
+      this.loaderBoardBtn.textContent = BOOT.devMode
+        ? (hasProgress ? 'Continue Sandbox' : 'Begin Sandbox Voyage')
+        : (hasProgress ? 'Continue Voyage' : 'Begin the Voyage');
+    }
+    if (this.loaderNewBtn && hasProgress) {
+      this.loaderNewBtn.classList.remove('hidden');
+    }
+    if (this.loaderReplayRow && hasProgress) {
+      this.loaderReplayRow.classList.remove('hidden');
     }
   }
 
@@ -283,13 +306,40 @@ export class SoarTEngine {
     this.ship3d = new Scene3DShip(this.scene);
     this.world3d = new Scene3DWorld(this.scene);
     this.cinema3d = new Scene3DCinema(this.scene);
+    this.prologue3d = new Scene3DPrologue(this.scene);
   }
 
   _bindGateButtons() {
     if (this.loaderBoardBtn) {
       this.loaderBoardBtn.addEventListener('click', () => {
         if (this.lifecycle !== 'ready_gate') return;
-        this._enterActiveVoyage();
+        const isFreshDay0 = (this.state.active_seconds || 0) <= 3.0 && (this.state.cycle_number || 1) <= 1;
+        this._enterActiveVoyage({ playPrologue: isFreshDay0, forceCabinView: isFreshDay0 });
+      });
+    }
+    if (this.loaderNewBtn) {
+      this.loaderNewBtn.addEventListener('click', () => {
+        if (this.lifecycle !== 'ready_gate') return;
+        if (this.loaderConfirmBox) this.loaderConfirmBox.classList.remove('hidden');
+      });
+    }
+    if (this.loaderCancelNewBtn) {
+      this.loaderCancelNewBtn.addEventListener('click', () => {
+        if (this.loaderConfirmBox) this.loaderConfirmBox.classList.add('hidden');
+      });
+    }
+    if (this.loaderConfirmNewBtn) {
+      this.loaderConfirmNewBtn.addEventListener('click', async () => {
+        if (this.lifecycle !== 'ready_gate') return;
+        this.loaderConfirmNewBtn.disabled = true;
+        this.loaderConfirmNewBtn.textContent = 'Resetting to Day 0...';
+        await this._startFreshFromBeginning();
+      });
+    }
+    if (this.loaderReplayBtn) {
+      this.loaderReplayBtn.addEventListener('click', () => {
+        if (this.lifecycle !== 'ready_gate') return;
+        this._enterActiveVoyage({ playPrologue: true, forceCabinView: false });
       });
     }
     if (this.loaderExitBtn) {
@@ -324,10 +374,69 @@ export class SoarTEngine {
     }
   }
 
-  _enterActiveVoyage() {
+  async _startFreshFromBeginning() {
+    if (BOOT.devMode) {
+      // Sandbox-only reset to Loop 1 • Day 0 • Cabin View (NEVER touches real soart.db!)
+      this.state.cycle_number = 1;
+      this.state.active_seconds = 0;
+      this.state.day = 0;
+      this.state.active_view = 1;
+      this.state.active_record = 0;
+      this.state.thread_tipped = false;
+      this.state.knot_unraveled = false;
+      this.state.submerged = false;
+      this.state.ship_scarring = 0;
+      this.orbs = {};
+      this.diaryEntries = [];
+      this.diary.spreadIndex = 0;
+      this._evaluateMilestones(false);
+    } else {
+      try {
+        localStorage.removeItem('soart_safe_checkpoint');
+        const res = await fetch(`${BOOT.apiUrl}?action=new_voyage`, { method: 'POST' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ok) {
+            this._applySnapshot(data);
+            this.pendingSyncOrbs = {};
+            this.pendingSyncDiary = [];
+            this.diary.spreadIndex = 0;
+          }
+        }
+      } catch (_) {}
+    }
+    this.state.active_view = 1;
+    this._enterActiveVoyage({ playPrologue: true, forceCabinView: true });
+  }
+
+  _playOpeningPrologue(forceCabinView = true) {
+    if (!this.prologue3d) return;
+    if (this.focusMode === 'staff') this.staffOverlay.close(true);
+    this.focusMode = 'none';
+    if (forceCabinView) this.state.active_view = 1;
+    this.prologue3d.play(this.cast, this.audio, () => {
+      if (this.lifecycle === 'severed') return;
+      if (forceCabinView) {
+        this.state.active_view = 1;
+        this._syncToServer(false);
+      }
+      if (this.veil) {
+        this.veil.style.opacity = '0.32';
+        setTimeout(() => {
+          if (this.veil) this.veil.style.opacity = '0';
+        }, 120);
+      }
+    });
+  }
+
+  _enterActiveVoyage(opts = {}) {
     if (this.lifecycle === 'severed') return;
     this.lifecycle = 'active';
     this.audio.unlock();
+
+    if (opts.forceCabinView) {
+      this.state.active_view = 1;
+    }
 
     if (BOOT.devMode && !this.devStatusEl) {
       this._mountDevHarness();
@@ -338,6 +447,10 @@ export class SoarTEngine {
       setTimeout(() => {
         if (this.loaderEl) this.loaderEl.classList.add('hidden');
       }, 620);
+    }
+
+    if (opts.playPrologue && this.prologue3d) {
+      this._playOpeningPrologue(!!opts.forceCabinView);
     }
 
     requestAnimationFrame(() => {
@@ -479,10 +592,13 @@ export class SoarTEngine {
       this._beaconPause(false);
     }
 
-    // 3. Hard-kill all audio (Web Audio Context + MSpot stream + Cinema Old Man Narrator!)
+    // 3. Hard-kill all audio (Web Audio Context + MSpot stream + Cinema & Prologue Narrators!)
     try {
       if (this.cinema3d && typeof this.cinema3d._stopVoiceClip === 'function') {
         this.cinema3d._stopVoiceClip();
+      }
+      if (this.prologue3d && typeof this.prologue3d._stopAudio === 'function') {
+        this.prologue3d._stopAudio();
       }
       this.audio.shutdown();
     } catch (_) {}
@@ -528,6 +644,7 @@ export class SoarTEngine {
     this.world3d = null;
     this.ship3d = null;
     this.cinema3d = null;
+    this.prologue3d = null;
 
     // 5. Hide canvases & clear 2D surface completely
     if (this.ctx) this.ctx.clearRect(0, 0, this.W, this.H);
@@ -565,7 +682,7 @@ export class SoarTEngine {
 
   _openStaffMenu() {
     if (this.lifecycle !== 'active') return;
-    if (this.cinema3d && this.cinema3d.active) return;
+    if ((this.cinema3d && this.cinema3d.active) || (this.prologue3d && this.prologue3d.active)) return;
     const region = getRegionForDay(this.state.day, this.state.submerged);
     this.focusMode = 'staff';
     this.ship3d.hoveredRelicId = null;
@@ -606,6 +723,12 @@ export class SoarTEngine {
       this.mouseX = e.clientX / Math.max(1, this.W);
       this.mouseY = e.clientY / Math.max(1, this.H);
 
+      if (this.prologue3d && this.prologue3d.active) {
+        const overSkip = this.prologue3d.hitTestSkip(e.clientX, e.clientY);
+        this.prologue3d._skipHovered = overSkip;
+        this.canvas2d.classList.toggle('clickable', overSkip);
+        return;
+      }
       if (this.cinema3d.active || this.focusMode === 'staff') {
         this.ship3d.hoveredRelicId = null;
         this.cabinOverlay.hoveredId = null;
@@ -642,6 +765,12 @@ export class SoarTEngine {
       const x = e.clientX;
       const y = e.clientY;
 
+      if (this.prologue3d && this.prologue3d.active) {
+        if (this.prologue3d.hitTestSkip(x, y)) {
+          this.prologue3d.requestSkip();
+        }
+        return;
+      }
       if (this.cinema3d.active) {
         this.cinema3d.requestExit();
         return;
@@ -747,6 +876,10 @@ export class SoarTEngine {
       e.preventDefault();
       if (this.lifecycle !== 'active') return;
       this.audio.unlock();
+      if (this.prologue3d && this.prologue3d.active) {
+        this.prologue3d.requestSkip();
+        return;
+      }
       if (this.cinema3d.active) {
         this.cinema3d.requestExit();
         return;
@@ -767,7 +900,7 @@ export class SoarTEngine {
       this.audio.unlock();
 
       if (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4') {
-        if (this.cinema3d.active) return;
+        if (this.cinema3d.active || (this.prologue3d && this.prologue3d.active)) return;
         if (this.focusMode === 'staff') this.staffOverlay.close();
         this.focusMode = 'none';
         this._switchView(parseInt(e.key, 10));
@@ -781,7 +914,7 @@ export class SoarTEngine {
         this.diary.flipSpread(1, this.audio);
         return;
       }
-      if (e.key === ' ' && !this.cinema3d.active && this.focusMode === 'none') {
+      if (e.key === ' ' && !this.cinema3d.active && !(this.prologue3d && this.prologue3d.active) && this.focusMode === 'none') {
         e.preventDefault();
         this._toggleThreadOfTime();
         return;
@@ -791,6 +924,10 @@ export class SoarTEngine {
         return;
       }
       if (e.key === 'Escape') {
+        if (this.prologue3d && this.prologue3d.active) {
+          this.prologue3d.requestSkip();
+          return;
+        }
         if (this.cinema3d.active) {
           this.cinema3d.requestExit();
           return;
@@ -1090,12 +1227,15 @@ export class SoarTEngine {
     this.parX += (targetParX - this.parX) * Math.min(1, rawDt * 4.5);
     this.parY += (targetParY - this.parY) * Math.min(1, rawDt * 4.5);
 
-    // ── LAYER 0: REAL-TIME THREE.JS 3D WORLD & LIVE ORB CINEMA! ──
-    const inCinema = !!(this.cinema3d && this.cinema3d.active);
-    this.world3d.group.visible = !inCinema;
-    this.ship3d.root.visible = !inCinema;
+    // ── LAYER 0: REAL-TIME THREE.JS 3D WORLD, OPENING PROLOGUE & LIVE ORB CINEMA! ──
+    const inPrologue = !!(this.prologue3d && this.prologue3d.active);
+    const inCinema = !inPrologue && !!(this.cinema3d && this.cinema3d.active);
+    this.world3d.group.visible = !inCinema && !inPrologue;
+    this.ship3d.root.visible = !inCinema && !inPrologue;
 
-    if (inCinema) {
+    if (inPrologue) {
+      this.prologue3d.update(rawDt, this.t, this.camera, this.audio);
+    } else if (inCinema) {
       const pal = (this.cinema3d.orb && this.cinema3d.orb.palette) || ['#0a101c', '#182438', '#f5b841'];
       this._cinemaBg.set(pal[0]);
       this.scene.background = this._cinemaBg;
@@ -1171,7 +1311,9 @@ export class SoarTEngine {
       this.cabinOverlay.renderOrbShelfCloseup(ctx, this.W, this.H, this.t, this.state, this.orbs);
     }
 
-    if (inCinema) {
+    if (inPrologue) {
+      this.prologue3d.renderOverlay(ctx, this.W, this.H);
+    } else if (inCinema) {
       this.cinema3d.renderOverlay(ctx, this.W, this.H, BOOT.devMode);
     }
 
@@ -1187,8 +1329,9 @@ export class SoarTEngine {
   _loop(ts) {
     if (this.lifecycle !== 'active') return;
 
-    // Eco Sail Mode: clean 30 FPS hardware thermal throttle (skips GPU draw call cleanly!)
-    if (this.ecoSail && this.lastRenderTs > 0 && (ts - this.lastRenderTs) < 32.5) {
+    // Eco Sail Mode: clean 30 FPS hardware thermal throttle (bypassed during Opening Prologue for silky 60 FPS!)
+    const inPrologue = !!(this.prologue3d && this.prologue3d.active);
+    if (this.ecoSail && !inPrologue && this.lastRenderTs > 0 && (ts - this.lastRenderTs) < 32.5) {
       this._scheduleNextFrame();
       return;
     }
@@ -1210,7 +1353,7 @@ export class SoarTEngine {
     this.t += rawDt;
 
     const inCinema = !!(this.cinema3d && this.cinema3d.active);
-    if (!document.hidden && !this.state.thread_tipped && !this.resetInFlight && !inCinema) {
+    if (!document.hidden && !this.state.thread_tipped && !this.resetInFlight && !inCinema && !inPrologue) {
       this.state.active_seconds = Math.min(DAY_SECONDS * CYCLE_DAYS, this.state.active_seconds + rawDt);
       this.state.day = this.state.active_seconds / DAY_SECONDS;
       this.syncAccum += rawDt;
@@ -1307,6 +1450,14 @@ export class SoarTEngine {
       passBtn.textContent = devPassIdx < 0 ? 'Passage: Auto' : `Passage #${devPassIdx + 1}`;
     };
     bar.appendChild(passBtn);
+
+    const proBtn = document.createElement('button');
+    proBtn.textContent = 'Prologue';
+    proBtn.onclick = () => {
+      this.audio.unlock();
+      this._playOpeningPrologue(true);
+    };
+    bar.appendChild(proBtn);
 
     const stasisBtn = document.createElement('button');
     stasisBtn.textContent = 'Stasis';

@@ -722,5 +722,54 @@ if ($action === 'reset_cycle' && $method === 'POST') {
     exit;
 }
 
+/**
+ * Explicit "Start From the Beginning" from the Entry Gate:
+ * Resets cleanly to Loop 1 • Day 0 (active_view = 1 Cabin) so the user experiences
+ * the Opening Prologue ("The Captain's Dream") and fresh voyage from the very start.
+ */
+if ($action === 'new_voyage' && $method === 'POST') {
+    $snap    = loadFullSnapshot($pdo);
+    $newSeed = bin2hex(random_bytes(8));
+    $now     = gmdate('c');
+
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare("INSERT INTO cycle_telemetry (cycle_number, event_type, active_day, created_at) VALUES (?, 'new_voyage', ?, ?)")
+            ->execute([(int)$snap['state']['cycle_number'], (float)$snap['state']['day'], $now]);
+
+        $pdo->exec("DELETE FROM orb_states");
+        $pdo->exec("DELETE FROM diary_entries");
+        $pdo->exec("DELETE FROM cycle_cast");
+
+        $pdo->prepare("
+            UPDATE voyage_state
+               SET cycle_number   = 1,
+                   cycle_seed     = ?,
+                   active_seconds = 0.0,
+                   thread_tipped  = 0,
+                   active_view    = 1,
+                   active_record  = 0,
+                   knot_unraveled = 0,
+                   submerged      = 0,
+                   ship_scarring  = 0,
+                   updated_at     = ?
+             WHERE id = 1
+        ")->execute([$newSeed, $now]);
+
+        $newCast = generateCycleCast($pdo, 1, $newSeed);
+        seedDayOneDiary($pdo, $newCast);
+
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        http_response_code(500);
+        echo json_encode(['ok' => false, 'error' => 'New voyage reset failed']);
+        exit;
+    }
+
+    echo json_encode(loadFullSnapshot($pdo), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
 http_response_code(400);
 echo json_encode(['ok' => false, 'error' => 'Unknown action']);
