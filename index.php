@@ -9,7 +9,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 }
 
 $devMode = isset($_GET['dev']) && $_GET['dev'] === '1';
-$assetV  = '20261228m4';
+$assetV  = '20261230e1';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -575,7 +575,7 @@ $assetV  = '20261228m4';
     assetV: <?= json_encode($assetV) ?>,
     apiUrl: '/soart/api.php',
     gatewayUrl: '/',
-    daySeconds: 9000 // 2.5 active hours per in-world day (62.5h = 25-day full cycle)
+    daySeconds: 288 // 4m 48s per in-world day (2.00 active hours = 25-day full loop)
   };
 </script>
 <script type="module" src="/soart/assets/js/engine.js?v=<?= $assetV ?>"></script>

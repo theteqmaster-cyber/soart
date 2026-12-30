@@ -164,9 +164,9 @@ if (($_GET['action'] ?? '') === 'vitals') {
     exit;
 }
 
-const SOART_DAY_SECONDS   = 9000.0;   // 2.5 active hours per in-world day
+const SOART_DAY_SECONDS   = 288.0;    // 4m 48s per in-world day (2.00 active hours = 25-day full loop)
 const SOART_CYCLE_DAYS    = 25.0;
-const SOART_CYCLE_SECONDS = 225000.0; // 62.5 active hours per full cycle
+const SOART_CYCLE_SECONDS = 7200.0;   // 2.00 active hours per full 25-day story loop
 
 $dataDir = __DIR__ . '/data';
 if (!is_dir($dataDir)) {
@@ -243,7 +243,28 @@ function initSchema(PDO $pdo): void {
             active_day REAL NOT NULL,
             created_at TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS schema_meta (
+            meta_key TEXT PRIMARY KEY,
+            meta_val TEXT NOT NULL
+        );
     ");
+
+    // One-time atomic zero-loss migration from 9000s/day (62.5h loop) to 288s/day (2.00h loop).
+    // Preserves exact fractional day, cycle_number, watched orbs, and all diary entries!
+    $chk = $pdo->prepare("SELECT meta_val FROM schema_meta WHERE meta_key = 'time_scale_288_migrated'");
+    $chk->execute();
+    if (!$chk->fetch()) {
+        $row = $pdo->query("SELECT active_seconds FROM voyage_state WHERE id = 1")->fetch();
+        if ($row && (float)$row['active_seconds'] > 0.0) {
+            $oldSec = (float)$row['active_seconds'];
+            $newSec = min(SOART_CYCLE_SECONDS, $oldSec * (SOART_DAY_SECONDS / 9000.0));
+            $upd = $pdo->prepare("UPDATE voyage_state SET active_seconds = ?, updated_at = ? WHERE id = 1");
+            $upd->execute([$newSec, gmdate('c')]);
+        }
+        $ins = $pdo->prepare("INSERT OR REPLACE INTO schema_meta (meta_key, meta_val) VALUES ('time_scale_288_migrated', ?)");
+        $ins->execute([gmdate('c')]);
+    }
 }
 
 /**

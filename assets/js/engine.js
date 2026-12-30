@@ -193,12 +193,14 @@ export class SoarTEngine {
     ]);
 
     // In normal mode (never ?dev=1), reconcile client safety checkpoint if tab closed mid-sync!
+    // Require matching day_seconds scale so stale 9000s/day checkpoints never overwrite migrated 288s/day progress!
     if (!BOOT.devMode) {
       try {
         const raw = localStorage.getItem('soart_safe_checkpoint');
         if (raw) {
           const cp = JSON.parse(raw);
           if (cp && cp.cycle_number === this.state.cycle_number &&
+              cp.day_seconds === DAY_SECONDS &&
               typeof cp.active_seconds === 'number' &&
               cp.active_seconds > this.state.active_seconds &&
               cp.active_seconds - this.state.active_seconds < 120) {
@@ -1004,6 +1006,7 @@ export class SoarTEngine {
     try {
       localStorage.setItem('soart_safe_checkpoint', JSON.stringify({
         cycle_number: this.state.cycle_number,
+        day_seconds: DAY_SECONDS,
         active_seconds: this.state.active_seconds,
         ts: Date.now(),
       }));
@@ -1206,7 +1209,8 @@ export class SoarTEngine {
     this.lastFrame = ts;
     this.t += rawDt;
 
-    if (!document.hidden && !this.state.thread_tipped && !this.resetInFlight) {
+    const inCinema = !!(this.cinema3d && this.cinema3d.active);
+    if (!document.hidden && !this.state.thread_tipped && !this.resetInFlight && !inCinema) {
       this.state.active_seconds = Math.min(DAY_SECONDS * CYCLE_DAYS, this.state.active_seconds + rawDt);
       this.state.day = this.state.active_seconds / DAY_SECONDS;
       this.syncAccum += rawDt;
@@ -1243,14 +1247,22 @@ export class SoarTEngine {
     bar.appendChild(status);
 
     const jumps = [
-      ['Z1A Wake', 0.08],
-      ['Z1B Trade', 0.36],
-      ['Z1C Gov', 0.62],
-      ['Z1D Edge', 0.84],
+      ['Z1 Wake', 0.08],
+      ['Z1 Gov', 0.62],
       ['Z2 Fog', 1.35],
       ['Z3 Cursed', 2.45],
       ['Z4 Ash', 3.45],
       ['Hallway', 4.00],
+      ['Rev Z4', 4.70],
+      ['Rev Z3', 6.50],
+      ['Rev Z2', 8.40],
+      ['Rev Z1', 10.40],
+      ['Erased', 13.00],
+      ['The End', 15.55],
+      ['Battle', 16.40],
+      ['Pale Drift', 19.75],
+      ['Sunken', 21.80],
+      ['Hall', 24.30],
     ];
     for (const [label, targetDay] of jumps) {
       const btn = document.createElement('button');

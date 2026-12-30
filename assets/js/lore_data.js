@@ -9,7 +9,7 @@
  * or the whereabouts of the other Keys).
  */
 
-export const DAY_SECONDS = (window.SOART_BOOT && window.SOART_BOOT.daySeconds) || 9000;
+export const DAY_SECONDS = (window.SOART_BOOT && window.SOART_BOOT.daySeconds) || 288;
 export const CYCLE_DAYS = 25.0;
 
 /**
@@ -1071,45 +1071,53 @@ export function getPassageLabel(id, zone = 1) {
 export function getPassageForDay(day, cycleNumber = 1, devOverrideIdx = -1) {
   const safeDay = Math.max(0, Number.isFinite(day) ? day : 0);
   const reg = getRegionForDay(safeDay, safeDay >= 20.6);
+  const SLOTS_PER_DAY = 6; // 48s per Macro Passage on the 2-hour (288s/day) full voyage loop!
 
   // Explicit ?dev=1 manual cycle preview
   if (devOverrideIdx >= 0) {
     const forced = PASSAGE_ORDER[devOverrideIdx % PASSAGE_ORDER.length];
     return {
       id: forced,
-      index: Math.floor(safeDay * 100),
+      index: Math.floor(safeDay * SLOTS_PER_DAY),
       label: getPassageLabel(forced, reg.zone || 1),
       zone: reg.zone || 1,
       subStretch: reg.subStretch || '',
       ensembleSeed: (cycleNumber * 131 + devOverrideIdx * 37) >>> 0,
-      progressInPassage: (safeDay * 100) % 1,
+      progressInPassage: (safeDay * SLOTS_PER_DAY) % 1,
     };
   }
 
-  // Act III Erased Sea is pure vast ink-black open ocean
-  if (reg.id === 'erased' || reg.submerged) {
+  // Act III Erased Sea & Act IV Beyond The End / Sunken Kingdom open/abyssal lanes
+  if (reg.id === 'erased' || reg.id === 'hidden_water' || reg.submerged) {
+    let deepLabel = 'The Erased Sea';
+    if (reg.submerged) deepLabel = safeDay >= 23.0 ? 'The Guardian Approach' : 'Sunken Warrior Country';
+    else if (reg.id === 'hidden_water') deepLabel = (safeDay >= 19.2 && safeDay <= 20.4) ? 'Pale Drift Shoals' : 'Hidden Water — Beyond The End';
+    else if (safeDay >= 14.5) deepLabel = 'Approach to The End';
     return {
       id: 'OPEN_OCEAN',
-      index: Math.floor(safeDay * 100),
-      label: reg.submerged ? 'Sunken Abyssal Lane' : 'The Erased Sea',
+      index: Math.floor(safeDay * SLOTS_PER_DAY),
+      label: deepLabel,
       zone: reg.zone || 5,
       subStretch: reg.subStretch || '',
-      ensembleSeed: (cycleNumber * 97 + Math.floor(safeDay * 100)) >>> 0,
-      progressInPassage: (safeDay * 100) % 1,
+      ensembleSeed: (cycleNumber * 97 + Math.floor(safeDay * SLOTS_PER_DAY)) >>> 0,
+      progressInPassage: (safeDay * SLOTS_PER_DAY) % 1,
     };
   }
 
-  const slotIdx = Math.floor(safeDay * 100); // ~90s per passage
+  const slotIdx = Math.floor(safeDay * SLOTS_PER_DAY); // ~48s per passage
   const winStart = Math.max(0, slotIdx - 8);
   let prev = '';
   let landRun = 0;
   let chosen = 'GRAND_COASTLINE';
 
   for (let i = winStart; i <= slotIdx; i++) {
-    const dAt = (i + 0.5) / 100.0;
+    const dAt = (i + 0.5) / SLOTS_PER_DAY;
     const rAt = getRegionForDay(dAt, false);
     const mod1 = dAt % 1;
-    const nearBorder = (dAt >= 0.96 && (mod1 >= 0.96 || mod1 <= 0.035)) || (dAt >= 3.78 && dAt < 4.0);
+    const nearBorder =
+      (dAt >= 0.85 && dAt < 4.0 && (mod1 >= 0.88 || mod1 <= 0.06)) ||
+      (dAt >= 3.72 && dAt < 4.0) ||
+      (dAt >= 11.72 && dAt < 12.0);
 
     if (nearBorder) {
       chosen = 'ZONE_BORDER';
@@ -1141,6 +1149,6 @@ export function getPassageForDay(day, cycleNumber = 1, devOverrideIdx = -1) {
     zone: reg.zone || 1,
     subStretch: reg.subStretch || '',
     ensembleSeed: (cycleNumber * 7919 + slotIdx * 263) >>> 0,
-    progressInPassage: (safeDay * 100) % 1,
+    progressInPassage: (safeDay * SLOTS_PER_DAY) % 1,
   };
 }
