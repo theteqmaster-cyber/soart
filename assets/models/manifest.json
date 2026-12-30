@@ -1,7 +1,7 @@
 {
   "version": 1,
   "overrides_rev": 2,
-  "updated_at": "2026-12-27T22:48:03Z",
+  "updated_at": "2026-12-30T12:10:28Z",
   "hashes": {
     "buildings_z1_human.glb": "0ead8f883e",
     "buildings_z2_superstition.glb": "7f6beff72d",
@@ -13,6 +13,7 @@
     "carybrl_stern_deck.glb": "292ce15996",
     "char_captain.glb": "7cec18163c",
     "char_sailor_npc.glb": "2f3d5d1a8c",
+    "char_vereth_seer.glb": "75c0db62d8",
     "char_vice_captain_human.glb": "fddd2c2760",
     "char_vice_captain_thalori.glb": "66172ad6af",
     "char_wg_soldier_and_admiral.glb": "308e55d357",
@@ -22,7 +23,12 @@
     "coast_headland_arch.glb": "73f36c7808",
     "creature_abyssal_eye.glb": "11aeb9d9ab",
     "creature_siren_and_leviathan.glb": "2d21ad76b2",
+    "landmark_erased_wrecks.glb": "0e910a0405",
+    "landmark_pale_drift_island.glb": "0065741549",
+    "landmark_sunken_citadel.glb": "9af8427014",
+    "landmark_the_end_fortress.glb": "e59de36f39",
     "landmark_trade_pier.glb": "fdf9d2d1be",
+    "landmark_underwater_gate.glb": "07597bcf0f",
     "landmark_wake_lighthouse.glb": "262ab8fbc6",
     "landmark_z1_gov_fortress.glb": "3ffaa7461b",
     "landmark_z2_sea_monuments.glb": "48fb049962",
@@ -49,8 +55,10 @@
     "relic_magic_orbs.glb": "243ab0d198",
     "relic_special_compass.glb": "d91db88da4",
     "relic_thread_of_time.glb": "f612e85c6f",
+    "scene_guardian_hall.glb": "dfc0fa83c3",
     "scene_underground_hallway.glb": "407c8355b3",
     "ship_merchant_schooner.glb": "86dce9f99a",
+    "ship_peacekeeper_flagship.glb": "e18870758b",
     "ship_wg_warship.glb": "0ae6fd1cc6",
     "wildlife_dolphin.glb": "764e487255",
     "wildlife_seagull.glb": "1db6375c6c"
@@ -116,6 +124,10 @@
       "note": "",
       "updated_at": "2026-12-27T22:48:03Z"
     },
+    "char_vereth_seer.glb": {
+      "status": "approved",
+      "note": "Act IV hooded Vereth Seer with pale eyes, lantern & ink quill"
+    },
     "char_vice_captain_human.glb": {
       "status": "approved",
       "approved_hash": "fddd2c2760",
@@ -170,11 +182,31 @@
       "note": "",
       "updated_at": "2026-12-27T22:48:03Z"
     },
+    "landmark_erased_wrecks.glb": {
+      "status": "approved",
+      "note": "Act III Erased Sea explorer wreck, WG spear-pinned map & iron bell buoy"
+    },
+    "landmark_pale_drift_island.glb": {
+      "status": "approved",
+      "note": "Act IV moving Pale Drift lantern island & driftwood pier"
+    },
+    "landmark_sunken_citadel.glb": {
+      "status": "approved",
+      "note": "Act IV ruined Thalori underwater warrior country & cyan crystals"
+    },
+    "landmark_the_end_fortress.glb": {
+      "status": "approved",
+      "note": "Act III-IV The End iron horizon dam, twin searchlights & cannon decks"
+    },
     "landmark_trade_pier.glb": {
       "status": "approved",
       "approved_hash": "fdf9d2d1be",
       "note": "",
       "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "landmark_underwater_gate.glb": {
+      "status": "approved",
+      "note": "Act IV sunken Cadryla-crested archway with sliding stone doors"
     },
     "landmark_wake_lighthouse.glb": {
       "status": "approved",
@@ -332,6 +364,10 @@
       "note": "",
       "updated_at": "2026-12-27T22:48:03Z"
     },
+    "scene_guardian_hall.glb": {
+      "status": "approved",
+      "note": "Act IV Guardian's Hall interior, empty throne & Giant Key of SoarT mural"
+    },
     "scene_underground_hallway.glb": {
       "status": "approved",
       "approved_hash": "407c8355b3",
@@ -343,6 +379,10 @@
       "approved_hash": "86dce9f99a",
       "note": "",
       "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "ship_peacekeeper_flagship.glb": {
+      "status": "approved",
+      "note": "Act II-IV Admiral's 34m Peacekeeper dreadnought flagship"
     },
     "ship_wg_warship.glb": {
       "status": "approved",
