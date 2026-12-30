@@ -1,0 +1,366 @@
+{
+  "version": 1,
+  "overrides_rev": 2,
+  "updated_at": "2026-12-27T22:48:03Z",
+  "hashes": {
+    "buildings_z1_human.glb": "0ead8f883e",
+    "buildings_z2_superstition.glb": "7f6beff72d",
+    "buildings_z3_cursed.glb": "0030e4f307",
+    "buildings_z4_captain.glb": "28a79c2e46",
+    "carybrl_bow_deck.glb": "3c68b0313f",
+    "carybrl_cabin_interior.glb": "1d94388c0e",
+    "carybrl_ship_full.glb": "24e6eb68bd",
+    "carybrl_stern_deck.glb": "292ce15996",
+    "char_captain.glb": "7cec18163c",
+    "char_sailor_npc.glb": "2f3d5d1a8c",
+    "char_vice_captain_human.glb": "fddd2c2760",
+    "char_vice_captain_thalori.glb": "66172ad6af",
+    "char_wg_soldier_and_admiral.glb": "308e55d357",
+    "coast_beach_terrace.glb": "699e73860f",
+    "coast_cliff_bay.glb": "688ecfff8d",
+    "coast_distant_mountains.glb": "bf7c5d0e8c",
+    "coast_headland_arch.glb": "73f36c7808",
+    "creature_abyssal_eye.glb": "11aeb9d9ab",
+    "creature_siren_and_leviathan.glb": "2d21ad76b2",
+    "landmark_trade_pier.glb": "fdf9d2d1be",
+    "landmark_wake_lighthouse.glb": "262ab8fbc6",
+    "landmark_z1_gov_fortress.glb": "3ffaa7461b",
+    "landmark_z2_sea_monuments.glb": "48fb049962",
+    "landmark_z2_shrine_pier.glb": "801003005d",
+    "landmark_z3_mask_village.glb": "6b5f0b7e8e",
+    "landmark_z3_sunken_ruins.glb": "bf99033a12",
+    "landmark_z3_upside_trees.glb": "07c1d1ed80",
+    "landmark_z3_wonders.glb": "fcc6042dab",
+    "landmark_z4_abandoned_pier.glb": "80ae51e376",
+    "landmark_z4_crew_graveyard.glb": "2832f0b81f",
+    "landmark_z4_fruit_island.glb": "be5cb50041",
+    "npc_crew_deckhands.glb": "2e46a27b89",
+    "npc_z1_coastal_folk.glb": "dc76016605",
+    "npc_z2_shrine_and_spy.glb": "89984536cc",
+    "npc_z3_mask_villagers.glb": "d308697e7f",
+    "prop_blade_of_justice.glb": "a9ccc71828",
+    "prop_brass_lantern.glb": "852c14c385",
+    "prop_brass_spyglass.glb": "048251b646",
+    "prop_rowboat_skiff.glb": "323e1094da",
+    "prop_wax_letter_desk.glb": "252dc6a382",
+    "relic_cursed_diary.glb": "8fc1f71a19",
+    "relic_cursed_staff.glb": "7c926e0706",
+    "relic_gramophone.glb": "1d4ad23203",
+    "relic_magic_orbs.glb": "243ab0d198",
+    "relic_special_compass.glb": "d91db88da4",
+    "relic_thread_of_time.glb": "f612e85c6f",
+    "scene_underground_hallway.glb": "407c8355b3",
+    "ship_merchant_schooner.glb": "86dce9f99a",
+    "ship_wg_warship.glb": "0ae6fd1cc6",
+    "wildlife_dolphin.glb": "764e487255",
+    "wildlife_seagull.glb": "1db6375c6c"
+  },
+  "reviews": {
+    "buildings_z1_human.glb": {
+      "status": "approved",
+      "approved_hash": "0ead8f883e",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "buildings_z2_superstition.glb": {
+      "status": "approved",
+      "approved_hash": "7f6beff72d",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "buildings_z3_cursed.glb": {
+      "status": "approved",
+      "approved_hash": "0030e4f307",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "buildings_z4_captain.glb": {
+      "status": "approved",
+      "approved_hash": "28a79c2e46",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "carybrl_bow_deck.glb": {
+      "status": "approved",
+      "approved_hash": "3c68b0313f",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "carybrl_cabin_interior.glb": {
+      "status": "approved",
+      "approved_hash": "1d94388c0e",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "carybrl_ship_full.glb": {
+      "status": "approved",
+      "approved_hash": "24e6eb68bd",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "carybrl_stern_deck.glb": {
+      "status": "approved",
+      "approved_hash": "292ce15996",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "char_captain.glb": {
+      "status": "approved",
+      "approved_hash": "7cec18163c",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "char_sailor_npc.glb": {
+      "status": "approved",
+      "approved_hash": "2f3d5d1a8c",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "char_vice_captain_human.glb": {
+      "status": "approved",
+      "approved_hash": "fddd2c2760",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "char_vice_captain_thalori.glb": {
+      "status": "approved",
+      "approved_hash": "66172ad6af",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "char_wg_soldier_and_admiral.glb": {
+      "status": "approved",
+      "approved_hash": "308e55d357",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "coast_beach_terrace.glb": {
+      "status": "approved",
+      "approved_hash": "699e73860f",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "coast_cliff_bay.glb": {
+      "status": "approved",
+      "approved_hash": "688ecfff8d",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "coast_distant_mountains.glb": {
+      "status": "approved",
+      "approved_hash": "bf7c5d0e8c",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "coast_headland_arch.glb": {
+      "status": "approved",
+      "approved_hash": "73f36c7808",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "creature_abyssal_eye.glb": {
+      "status": "approved",
+      "approved_hash": "11aeb9d9ab",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "creature_siren_and_leviathan.glb": {
+      "status": "approved",
+      "approved_hash": "2d21ad76b2",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "landmark_trade_pier.glb": {
+      "status": "approved",
+      "approved_hash": "fdf9d2d1be",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "landmark_wake_lighthouse.glb": {
+      "status": "approved",
+      "approved_hash": "262ab8fbc6",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "landmark_z1_gov_fortress.glb": {
+      "status": "approved",
+      "approved_hash": "3ffaa7461b",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "landmark_z2_sea_monuments.glb": {
+      "status": "approved",
+      "approved_hash": "48fb049962",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "landmark_z2_shrine_pier.glb": {
+      "status": "approved",
+      "approved_hash": "801003005d",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "landmark_z3_mask_village.glb": {
+      "status": "approved",
+      "approved_hash": "6b5f0b7e8e",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "landmark_z3_sunken_ruins.glb": {
+      "status": "approved",
+      "approved_hash": "bf99033a12",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "landmark_z3_upside_trees.glb": {
+      "status": "approved",
+      "approved_hash": "07c1d1ed80",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "landmark_z3_wonders.glb": {
+      "status": "approved",
+      "approved_hash": "fcc6042dab",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "landmark_z4_abandoned_pier.glb": {
+      "status": "approved",
+      "approved_hash": "80ae51e376",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "landmark_z4_crew_graveyard.glb": {
+      "status": "approved",
+      "approved_hash": "2832f0b81f",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "landmark_z4_fruit_island.glb": {
+      "status": "approved",
+      "approved_hash": "be5cb50041",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "npc_crew_deckhands.glb": {
+      "status": "approved",
+      "approved_hash": "2e46a27b89",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "npc_z1_coastal_folk.glb": {
+      "status": "approved",
+      "approved_hash": "dc76016605",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "npc_z2_shrine_and_spy.glb": {
+      "status": "approved",
+      "approved_hash": "89984536cc",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "npc_z3_mask_villagers.glb": {
+      "status": "approved",
+      "approved_hash": "d308697e7f",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "prop_blade_of_justice.glb": {
+      "status": "approved",
+      "approved_hash": "a9ccc71828",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "prop_brass_lantern.glb": {
+      "status": "approved",
+      "approved_hash": "852c14c385",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "prop_brass_spyglass.glb": {
+      "status": "approved",
+      "approved_hash": "048251b646",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "prop_rowboat_skiff.glb": {
+      "status": "approved",
+      "approved_hash": "323e1094da",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "prop_wax_letter_desk.glb": {
+      "status": "approved",
+      "approved_hash": "252dc6a382",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "relic_cursed_diary.glb": {
+      "status": "approved",
+      "approved_hash": "8fc1f71a19",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "relic_cursed_staff.glb": {
+      "status": "approved",
+      "approved_hash": "7c926e0706",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "relic_gramophone.glb": {
+      "status": "approved",
+      "approved_hash": "1d4ad23203",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "relic_magic_orbs.glb": {
+      "status": "approved",
+      "approved_hash": "243ab0d198",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "relic_special_compass.glb": {
+      "status": "approved",
+      "approved_hash": "d91db88da4",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "relic_thread_of_time.glb": {
+      "status": "approved",
+      "approved_hash": "f612e85c6f",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "scene_underground_hallway.glb": {
+      "status": "approved",
+      "approved_hash": "407c8355b3",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "ship_merchant_schooner.glb": {
+      "status": "approved",
+      "approved_hash": "86dce9f99a",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "ship_wg_warship.glb": {
+      "status": "approved",
+      "approved_hash": "0ae6fd1cc6",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "wildlife_dolphin.glb": {
+      "status": "approved",
+      "approved_hash": "764e487255",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    },
+    "wildlife_seagull.glb": {
+      "status": "approved",
+      "approved_hash": "1db6375c6c",
+      "note": "",
+      "updated_at": "2026-12-27T22:48:03Z"
+    }
+  }
+}
