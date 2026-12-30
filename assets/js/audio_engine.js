@@ -541,6 +541,17 @@ export class SoarTAudioEngine {
         } else if (z === 'captain' || z === 'erased') {
           // Solitary iron bell buoy in mist
           this._playBellTone(196, now, 4.8, 0.05);
+        } else if (z === 'reverse') {
+          // Distant Reverse-Circle low iron foghorn or hollow warning bell
+          if (Math.random() < 0.55) {
+            this._playDroneHorn(73.4, now, 4.6, 0.06);
+          } else {
+            this._playBellTone(246.94, now, 4.2, 0.045);
+          }
+        } else if (z === 'hidden') {
+          // Glass-indigo Beyond-The-End resonant harmonic shimmer
+          this._playBellTone(392.0, now, 5.0, 0.04);
+          this._playBellTone(587.33, now + 0.5, 4.8, 0.025);
         } else if (z === 'underwater') {
           // Resonant cavern harmonic
           this._playBellTone(293.66, now, 6.0, 0.04);

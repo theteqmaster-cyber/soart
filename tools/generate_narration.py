@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """
-generate_narration.py — Offline Old Man Narrator Voice Generator & Studio Mastering Pipeline
-for SoarT: The Cursed Voyage (All 16 Forward & Interlude Orb Events: F01..F14, I01, I02).
+generate_narration.py — Complete Offline Old Man Narrator Voice Generator & Studio Mastering Pipeline
+for SoarT: The Cursed Voyage (ALL 47 Story Orbs: F01..F14, I01..I02, R01..R14, S01..S04, E01..E04, F01_WAR..F09_WHY).
 
 Uses Microsoft Neural Storytelling Voice (`en-US-ChristopherNeural`, deliberate calm novel pace
-`-12%`, warm deep gravitas `-9Hz`) + FFmpeg analog lantern-room mastering (low-mid warmth,
-gentle de-harshing, smooth high-end analog roll-off, subtle intimate room reflection, `-16 LUFS`
-normalization) saved 100% OFFLINE as lightweight `.mp3` clips + exact `manifest.json` timing!
+`-12%`, warm deep gravitas `-9Hz`) + FFmpeg analog lantern-room mastering (`-16 LUFS`).
+Existing `.mp3` files on disk are preserved untouched and measured cleanly via `ffprobe`.
 """
 
 import asyncio
@@ -24,8 +23,18 @@ RATE = "-12%"
 PITCH = "-9Hz"
 
 TARGET_ORBS = [
+    # Act I: Forward Circle + Interlude (16)
     "F01", "F02", "F03", "F04", "F05", "F06", "F07", "F08",
     "F09", "F10", "F11", "F12", "F13", "F14", "I01", "I02",
+    # Act II: Reverse Circle + 4 Old Man History Shards (18)
+    "R01", "R02", "S01", "R03", "R04", "R05", "S02",
+    "R06", "R07", "R08", "R09", "S03",
+    "R10", "R11", "R12", "R13", "R14", "S04",
+    # Act III: The Erased Sea to The End (4)
+    "E01", "E02", "E03", "E04",
+    # Act IV: Battle of The End, Beyond The End & Sunken Kingdom Climax (9)
+    "F01_WAR", "F02_ID", "F03_GATE", "F04_SEER", "F05_DIVE",
+    "F06_HOME", "F07_HALL", "F08_BLOW", "F09_WHY",
 ]
 
 
@@ -42,14 +51,35 @@ def extract_orb_frames():
 
 
 def clean_for_speech(text: str) -> str:
-    # Make literary dashes & ship/clan names pronounce super naturally for the neural storyteller!
+    """Resolve lore template placeholders and stylized names for natural neural storytelling."""
     s = text.strip()
-    s = s.replace("Carybrl", "Carey-brill")
-    s = s.replace("Thalori", "Tha-lore-ee")
-    s = s.replace("Cadryla", "Cah-dry-lah")
-    s = s.replace("Wanderyl", "Wander-ill")
-    s = s.replace("—", ", ")
-    s = s.replace("“", '"').replace("”", '"').replace("’", "'")
+    # Replace dynamic cycle placeholders cleanly so no curly braces are ever spoken aloud!
+    replacements = {
+        "{{shrinePort}}": "the shrine port",
+        "{{tradePort}}": "the trade port",
+        "{{wakePort}}": "the wake-up coast",
+        "{{govPort}}": "the white citadel port",
+        "{{edgePort}}": "the border port",
+        "{{victim1Name}}": "the fallen dockhand",
+        "{{victim2Name}}": "the missing sailor",
+        "{{crew0Name}}": "the young deckhand",
+        "{{vcFull}}": "Cadryla",
+        "{{vcFirst}}": "the Vice Captain",
+        "Carybrl": "Carey-brill",
+        "CARYBRL": "Carey-brill",
+        "Thalori": "Tha-lore-ee",
+        "Cadryla": "Cah-dry-lah",
+        "Wanderyl": "Wander-ill",
+        "SoarT": "Sort",
+        "Vereth": "Vair-eth",
+        "—": ", ",
+        "“": '"',
+        "”": '"',
+        "’": "'",
+    }
+    for k, v in replacements.items():
+        s = s.replace(k, v)
+    s = re.sub(r"\{\{[^}]+\}\}", "", s)
     s = re.sub(r"\s+", " ", s)
     return s
 
@@ -65,7 +95,6 @@ def ffprobe_duration(path: str) -> float:
 
 
 def master_clip(raw_mp3: str, final_mp3: str):
-    # Warm weathered Old Man lantern-side studio mastering chain (natural, intimate, zero robotic harshness!)
     af = (
         "highpass=f=70,"
         "equalizer=f=135:width_type=h:width=95:g=3.2,"
@@ -84,13 +113,28 @@ def master_clip(raw_mp3: str, final_mp3: str):
 
 
 async def synth_one(text: str, out_mp3: str, tmpdir: str, sem: asyncio.Semaphore):
+    if os.path.isfile(out_mp3) and os.path.getsize(out_mp3) > 1024:
+        return ffprobe_duration(out_mp3)
     async with sem:
         raw_path = os.path.join(tmpdir, os.path.basename(out_mp3) + ".raw.mp3")
-        comm = edge_tts.Communicate(text=clean_for_speech(text), voice=VOICE, rate=RATE, pitch=PITCH)
-        await comm.save(raw_path)
-        master_clip(raw_path, out_mp3)
-        os.remove(raw_path)
-        return ffprobe_duration(out_mp3)
+        last_err = None
+        for attempt in range(3):
+            try:
+                comm = edge_tts.Communicate(
+                    text=clean_for_speech(text),
+                    voice=VOICE,
+                    rate=RATE,
+                    pitch=PITCH,
+                )
+                await comm.save(raw_path)
+                master_clip(raw_path, out_mp3)
+                if os.path.exists(raw_path):
+                    os.remove(raw_path)
+                return ffprobe_duration(out_mp3)
+            except Exception as e:
+                last_err = e
+                await asyncio.sleep(1.2 * (attempt + 1))
+        raise RuntimeError(f"Failed to synthesize {out_mp3}: {last_err}")
 
 
 async def main():
@@ -100,9 +144,10 @@ async def main():
     if missing:
         raise RuntimeError(f"Missing target orbs in lore_data.js: {missing}")
 
-    sem = asyncio.Semaphore(4)
+    sem = asyncio.Semaphore(5)
     tasks = []
     job_meta = []
+    to_synth = 0
 
     with tempfile.TemporaryDirectory() as tmpdir:
         for oid in TARGET_ORBS:
@@ -111,10 +156,12 @@ async def main():
                     continue
                 fname = f"{oid}_{idx:02d}.mp3"
                 fpath = os.path.join(OUT_DIR, fname)
+                if not (os.path.isfile(fpath) and os.path.getsize(fpath) > 1024):
+                    to_synth += 1
                 job_meta.append((oid, idx, fname, fpath, cap))
                 tasks.append(synth_one(cap, fpath, tmpdir, sem))
 
-        print(f"Generating & mastering {len(tasks)} Old Man Narrator clips ({VOICE}, {RATE}, {PITCH})...")
+        print(f"Total clips: {len(tasks)} | Reusing cached: {len(tasks)-to_synth} | Synthesizing new: {to_synth}")
         durations = await asyncio.gather(*tasks)
 
     dur_lookup = {}
@@ -130,12 +177,10 @@ async def main():
 
     for oid in TARGET_ORBS:
         caps = frames_map[oid]
-        # Lead-in pause: gentle 0.8s atmospheric open (or eerie 4.8s pure silence for I01 stair descent!)
         cursor = 0.8
         frame_timings = []
         for idx, cap in enumerate(caps):
             if not cap.strip():
-                # I01 Opening Silence Beat (pure atmospheric stair descent before voice enters!)
                 lead_silence = 5.0
                 frame_timings.append({
                     "frameIdx": idx,
@@ -156,11 +201,9 @@ async def main():
                     "endSec": round(end_s, 3),
                     "durationSec": round(dur, 3),
                 })
-                # Natural storyteller breath pause between beats
-                breath = 0.85 if oid == "I02" else 0.72
+                breath = 0.85 if oid in ("I02", "S01", "S02", "S03", "S04", "E04", "F09_WHY") else 0.72
                 cursor = end_s + breath
 
-        # Quiet dramatic hold at the very end so final shot breathes before letterbox closes!
         total_dur = round(cursor + 1.15, 3)
         for ft in frame_timings:
             ft["startFrac"] = round(ft["startSec"] / total_dur, 4)
@@ -179,10 +222,7 @@ async def main():
         os.path.getsize(os.path.join(OUT_DIR, fn))
         for fn in os.listdir(OUT_DIR) if fn.endswith(".mp3")
     )
-    print(f"DONE! Saved {len(job_meta)} mastered offline .mp3 clips ({total_bytes/1024/1024:.2f} MB) + manifest.json")
-    for oid in TARGET_ORBS:
-        o = manifest["orbs"][oid]
-        print(f"  {oid}: {o['totalDuration']:.1f}s ({len(o['frames'])} beats)")
+    print(f"DONE! {len(TARGET_ORBS)} orbs voiced ({len(job_meta)} total clips, {total_bytes/1024/1024:.2f} MB) + manifest.json")
 
 
 if __name__ == "__main__":
