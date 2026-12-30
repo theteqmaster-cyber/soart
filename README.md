@@ -9,3 +9,7 @@ Interactive Three.js WebGL adventure game engine paired with a full procedural B
 - **Game Server (`index.php`, `api.php`):** State persistence and Gateway hosting entrypoint.
 
 > Heavy raw art/audio/GLB packs are gitignored — run the Blender pipeline scripts in `blender_scripts/` (documented in `ART_PIPELINE.md`) to regenerate models locally.
+
+---
+
+*Built by **Mphathisi Ndlovu** (`Teqmaster` / `Mphatic`) under **M.P.A.S** · [mphathisi.com](https://mphathisi.com) · [iDevMight29K](https://idevmight29k.vercel.app) · [@theteqmaster-cyber](https://github.com/theteqmaster-cyber)*
