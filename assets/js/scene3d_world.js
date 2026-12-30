@@ -135,6 +135,7 @@ export class Scene3DWorld {
     this._buildChimneySmokePool();
     this._buildPhantomApproach();
     this._buildPassageEnsemblesAndInteractiveFX();
+    this._buildEndgameWorlds();
   }
 
   _buildLights() {
@@ -1637,7 +1638,8 @@ export class Scene3DWorld {
     this.activePassage = passage;
     const pid = passage.id;
     const wantMainland = pid === 'GRAND_COASTLINE' || pid === 'PORT_HEADLAND' || pid === 'HARBOR_CHANNEL' || pid === 'GOV_SEA_BASE' || pid === 'ZONE_BORDER';
-    const wantPortMirror = pid === 'PORT_HEADLAND';
+    // In Act II Reverse Circle, every headland passes on the OPPOSITE rail (Leaf 8 of the Cursed Diary)!
+    const wantPortMirror = region.reverse ? (pid !== 'PORT_HEADLAND') : (pid === 'PORT_HEADLAND');
 
     if (this.coastGroup) {
       this.coastGroup.visible = region.zone <= 4 && !region.submerged;
@@ -1695,8 +1697,8 @@ export class Scene3DWorld {
         this._updatePassageEnsembles(dt, t, frozen, dir, region, passage, waveAmp, daylight);
         this._forcePassageSync = false;
 
-        // Pooled Rising Chimney Smoke / Ritual Bonfire Plumes (Active Z1–Z3 on visible mainland slots!)
-        const showSmoke = region.zone <= 3;
+        // Pooled Rising Chimney Smoke / Ritual Bonfire Plumes (Active Z1–Z3 & darkened soot plumes in Reverse Circle!)
+        const showSmoke = region.zone <= 3 || !!region.reverse;
         for (const sp of this.smokePuffs) {
           const ud = sp.userData;
           const hostSlot = this.coastSlots[ud.slotIdx];
@@ -1709,11 +1711,12 @@ export class Scene3DWorld {
           const sxSign = hostSlot.scale.x < 0 ? -1 : 1;
           sp.position.set(
             sxSign * ud.localX + Math.sin(t * 0.9 + ud.slotIdx) * p * 2.5,
-            ud.localY + p * 11.5,
+            ud.localY + p * (region.reverse ? 15.5 : 11.5),
             hostSlot.position.z + ud.localZ + p * 3.5
           );
-          sp.scale.setScalar(0.55 + p * 2.2);
-          sp.material.opacity = Math.sin(p * Math.PI) * (region.zone === 2 ? 0.38 : 0.28);
+          sp.scale.setScalar(0.55 + p * (region.reverse ? 2.8 : 2.2));
+          sp.material.color.setHex(region.reverse ? 0x262124 : 0xd8dce0);
+          sp.material.opacity = Math.sin(p * Math.PI) * (region.reverse ? 0.50 : region.zone === 2 ? 0.38 : 0.28);
         }
       }
     }
@@ -1753,6 +1756,9 @@ export class Scene3DWorld {
         slot.userData.beamPivot.visible = daylight < 0.72 || region.subStretch === '1C' || pid === 'GOV_SEA_BASE';
       }
     });
+
+    // ── ACTS II–IV ENDGAME WORLD LAYERS (Peacekeeper Pursuer, Erased Wrecks, The End Fortress, Pale Drift & Sunken Kingdom!) ──
+    this._updateEndgameWorlds(dt, t, frozen, dir, state, region, waveAmp);
   }
 
   /* ── 7-PASSAGE BILATERAL ARCHIPELAGO, FLANKING HARBOR / GOV BASES & INTERACTIVE FX ── */
@@ -2123,6 +2129,222 @@ export class Scene3DWorld {
           c.position.z += c.userData.vz * dt;
         }
         if (c.position.y < 0.1) c.visible = false;
+      }
+    }
+  }
+
+  /* ── ACTS II–IV LIVE 3D WORLD LAYERS (Reverse Pursuer -> Erased Sea -> The End -> Sunken Kingdom) ── */
+
+  _buildEndgameWorlds() {
+    this.endgameGroup = new THREE.Group();
+    this.endgameGroup.name = 'Endgame_Acts_II_to_IV_Group';
+    this.group.add(this.endgameGroup);
+
+    // 1. Stalking Admiral Flagship ("The Peacekeeper") + Horizon Signal Flares (Reverse Circle & Erased Sea)
+    this.pursuerGroup = new THREE.Group();
+    this.pursuerGroup.visible = false;
+    loadModel('ship_peacekeeper_flagship.glb').then((m) => {
+      m.scale.setScalar(1.08);
+      m.rotation.y = 0; // Sails forward (-Z) astern of Carybrl!
+      this.pursuerGroup.add(m);
+    }).catch(() => {});
+    this.pursuerFlare = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.95, 1),
+      new THREE.MeshBasicMaterial({ color: 0xff4433, fog: false })
+    );
+    this.pursuerFlare.position.set(0, 12, 0);
+    this.pursuerGroup.add(this.pursuerFlare);
+    this.endgameGroup.add(this.pursuerGroup);
+
+    // 2. Act III Erased Sea Drifting Explorer Wrecks (3 gliding lanes across ink-black sea)
+    this.erasedWrecksGroup = new THREE.Group();
+    this.erasedWrecksGroup.visible = false;
+    this.erasedWreckSlots = [];
+    for (let i = 0; i < 3; i++) {
+      const slot = new THREE.Group();
+      const side = i % 2 === 0 ? 1 : -1;
+      slot.userData = { side, distX: 28 + i * 9, z: -210 + i * 115, ph: i * 1.7 };
+      loadModel('landmark_erased_wrecks.glb').then((m) => {
+        m.scale.setScalar(1.45);
+        m.rotation.y = side * 0.55;
+        slot.add(m);
+      }).catch(() => {});
+      this.erasedWrecksGroup.add(slot);
+      this.erasedWreckSlots.push(slot);
+    }
+    this.endgameGroup.add(this.erasedWrecksGroup);
+
+    // 3. Act III -> IV Colossal Fortress "The End" + Sweeping Volumetric Searchlights!
+    this.endFortressGroup = new THREE.Group();
+    this.endFortressGroup.visible = false;
+    loadModel('landmark_the_end_fortress.glb').then((m) => {
+      m.scale.setScalar(2.45);
+      this.endFortressGroup.add(m);
+    }).catch(() => {});
+    const beamGeo = new THREE.ConeGeometry(2.6, 52, 10, 1, true);
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0xeef8ff, transparent: true, opacity: 0.16,
+      side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    this.endBeamL = new THREE.Mesh(beamGeo, beamMat);
+    this.endBeamL.position.set(-28, 28, 16);
+    this.endBeamL.rotation.set(1.05, 0.2, 0.15);
+    this.endBeamR = new THREE.Mesh(beamGeo, beamMat);
+    this.endBeamR.position.set( 28, 28, 16);
+    this.endBeamR.rotation.set(1.05, -0.2, -0.15);
+    this.endFortressGroup.add(this.endBeamL, this.endBeamR);
+    this.endgameGroup.add(this.endFortressGroup);
+
+    // 4. Act IV Hidden Water: Glowing Submerged Gate + Moving Lantern Island "The Pale Drift"
+    this.hiddenGateGroup = new THREE.Group();
+    this.hiddenGateGroup.visible = false;
+    loadModel('landmark_underwater_gate.glb').then((m) => {
+      m.scale.setScalar(1.9);
+      m.position.y = -13.5;
+      this.hiddenGateGroup.add(m);
+    }).catch(() => {});
+    this.endgameGroup.add(this.hiddenGateGroup);
+
+    this.paleDriftGroup = new THREE.Group();
+    this.paleDriftGroup.visible = false;
+    loadModel('landmark_pale_drift_island.glb').then((m) => {
+      m.scale.setScalar(1.85);
+      this.paleDriftGroup.add(m);
+    }).catch(() => {});
+    this.endgameGroup.add(this.paleDriftGroup);
+
+    // 5. Act IV Sunken Kingdom: Liquid-Glass Ocean Ceiling Dome + Bioluminescent Snow/Bubbles + Gliding Warrior Citadels!
+    this.sunkenGroup = new THREE.Group();
+    this.sunkenGroup.visible = false;
+
+    const ceilDome = new THREE.Mesh(
+      new THREE.PlaneGeometry(420, 420, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0x0b5878, transparent: true, opacity: 0.44, side: THREE.DoubleSide, fog: true })
+    );
+    ceilDome.rotation.x = Math.PI * 0.5;
+    ceilDome.position.y = 48;
+    this.sunkenGroup.add(ceilDome);
+
+    const bCount = 260;
+    const bPos = new Float32Array(bCount * 3);
+    for (let i = 0; i < bCount; i++) {
+      bPos[i * 3] = (Math.random() - 0.5) * 110;
+      bPos[i * 3 + 1] = 1.0 + Math.random() * 44;
+      bPos[i * 3 + 2] = (Math.random() - 0.5) * 110;
+    }
+    const bGeo = new THREE.BufferGeometry();
+    bGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
+    this.sunkenSnowMat = new THREE.PointsMaterial({
+      color: 0x72f6ff, size: 0.42, transparent: true, opacity: 0.85,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    this.sunkenSnow = new THREE.Points(bGeo, this.sunkenSnowMat);
+    this.sunkenGroup.add(this.sunkenSnow);
+
+    this.sunkenCitadelSlots = [];
+    for (let i = 0; i < 4; i++) {
+      const slot = new THREE.Group();
+      const side = i % 2 === 0 ? 1 : -1;
+      slot.userData = { side, distX: 44 + (i % 2) * 10, z: -240 + i * 110 };
+      loadModel('landmark_sunken_citadel.glb').then((m) => {
+        m.scale.setScalar(2.05);
+        m.rotation.y = side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+        slot.add(m);
+      }).catch(() => {});
+      this.sunkenGroup.add(slot);
+      this.sunkenCitadelSlots.push(slot);
+    }
+    this.endgameGroup.add(this.sunkenGroup);
+  }
+
+  _updateEndgameWorlds(dt, t, frozen, dir, state, region, waveAmp) {
+    const day = state.day || 0;
+
+    // 1. Peacekeeper Pursuer & Flares (Reverse Circle Days 5.2..12.0 & Erased Sea Days 12.0..15.8)
+    const showPursuer = (region.reverse && day >= 5.2) || (region.id === 'erased' && day < 15.8);
+    this.pursuerGroup.visible = showPursuer;
+    if (showPursuer) {
+      const px = region.reverse ? -36 + Math.sin(t * 0.14) * 6 : -26 + Math.sin(t * 0.12) * 5;
+      const pz = region.reverse ? 88 : 66;
+      const py = this.getWaveHeight(px, pz, waveAmp);
+      this.pursuerGroup.position.set(px, py + 0.15, pz);
+      this.pursuerGroup.rotation.z = Math.sin(this.waveClock * 0.9) * 0.04;
+      const flareCycle = (t * 0.16) % 1.0;
+      this.pursuerFlare.visible = flareCycle < 0.45;
+      if (this.pursuerFlare.visible) {
+        const fp = flareCycle / 0.45;
+        this.pursuerFlare.material.color.setHex(region.id === 'erased' ? 0xf8fafc : 0xef4444);
+        this.pursuerFlare.position.set(0, 8 + Math.sin(fp * Math.PI) * 32, 0);
+        this.pursuerFlare.scale.setScalar(0.65 + (1 - fp) * 0.9);
+      }
+    }
+
+    // 2. Erased Sea Drifting Wrecks (Days 12.0..15.9)
+    const showWrecks = region.id === 'erased';
+    this.erasedWrecksGroup.visible = showWrecks;
+    if (showWrecks) {
+      for (const s of this.erasedWreckSlots) {
+        if (!frozen) {
+          s.userData.z += dt * 7.2;
+          if (s.userData.z > 135) s.userData.z -= 115 * this.erasedWreckSlots.length;
+        }
+        const wx = s.userData.side * s.userData.distX;
+        s.position.set(wx, this.getWaveHeight(wx, s.userData.z, waveAmp) - 0.15, s.userData.z);
+        s.rotation.z = Math.sin(this.waveClock * 0.8 + s.userData.ph) * 0.05;
+      }
+    }
+
+    // 3. The End Fortress looming ahead (Days 14.0..16.0) then receding smoking astern (Days 16.0..17.9)
+    const approachingEnd = day >= 14.0 && day < 16.0;
+    const leavingEnd = day >= 16.0 && day < 17.9;
+    this.endFortressGroup.visible = approachingEnd || leavingEnd;
+    if (this.endFortressGroup.visible) {
+      if (approachingEnd) {
+        const frac = (day - 14.0) / 2.0; // 0 -> 1
+        this.endFortressGroup.position.set(0, -0.5, -245 + frac * 145);
+        this.endFortressGroup.rotation.y = 0;
+      } else {
+        const frac = (day - 16.0) / 1.9;
+        this.endFortressGroup.position.set(0, -0.5, 95 + frac * 155);
+        this.endFortressGroup.rotation.y = Math.PI;
+      }
+      if (!frozen) {
+        this.endBeamL.rotation.y = 0.2 + Math.sin(t * 0.72) * 0.65;
+        this.endBeamR.rotation.y = -0.2 - Math.sin(t * 0.72 + 1.1) * 0.65;
+      }
+    }
+
+    // 4. Hidden Water Submerged Gate (Days 18.0..20.6) & Moving Island Pale Drift (Days 19.2..20.45)
+    this.hiddenGateGroup.visible = region.id === 'hidden_water' && day >= 18.0;
+    if (this.hiddenGateGroup.visible) {
+      this.hiddenGateGroup.position.set(0, 0, -45 + Math.sin(t * 0.22) * 8);
+    }
+    this.paleDriftGroup.visible = region.id === 'hidden_water' && day >= 19.15 && day <= 20.45;
+    if (this.paleDriftGroup.visible) {
+      const pdFrac = (day - 19.15) / 1.3;
+      this.paleDriftGroup.position.set(38 - Math.sin(pdFrac * Math.PI) * 14, -0.3, -120 + pdFrac * 220);
+    }
+
+    // 5. Sunken Kingdom Underwater World (Days 20.6..25.0)
+    const isSub = !!region.submerged;
+    this.sunkenGroup.visible = isSub;
+    if (isSub) {
+      if (!frozen) {
+        const sp = this.sunkenSnow.geometry.attributes.position;
+        for (let i = 0; i < sp.count; i++) {
+          let y = sp.getY(i) + (i % 2 === 0 ? dt * 1.45 : -dt * 0.85);
+          if (y > 45) y = 1.0;
+          if (y < 1.0) y = 45;
+          sp.setY(i, y);
+        }
+        sp.needsUpdate = true;
+      }
+      for (const s of this.sunkenCitadelSlots) {
+        if (!frozen) {
+          s.userData.z += dt * 7.6;
+          if (s.userData.z > 150) s.userData.z -= 110 * this.sunkenCitadelSlots.length;
+        }
+        s.position.set(s.userData.side * s.userData.distX, -1.0, s.userData.z);
       }
     }
   }

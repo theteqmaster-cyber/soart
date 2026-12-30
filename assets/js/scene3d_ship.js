@@ -336,7 +336,7 @@ export class Scene3DShip {
       const [
         bowRunaway, bowNetMender,
         sternMender, sternCap,
-        sideCap, sideVc, sideRunaway, sideNetMender, sideLanternHand
+        sideCap, sideVc, sideVcThalori, sideRunaway, sideNetMender, sideLanternHand
       ] = await Promise.all([
         loadSubModel('npc_crew_deckhands.glb', 'Crew_Runaway_Root'),
         loadSubModel('npc_crew_deckhands.glb', 'Crew_NetMender_Root'),
@@ -344,6 +344,7 @@ export class Scene3DShip {
         loadModel('char_captain.glb'),
         loadModel('char_captain.glb'),
         loadModel('char_vice_captain_human.glb'),
+        loadModel('char_vice_captain_thalori.glb'),
         loadSubModel('npc_crew_deckhands.glb', 'Crew_Runaway_Root'),
         loadSubModel('npc_crew_deckhands.glb', 'Crew_NetMender_Root'),
         loadModel('char_sailor_npc.glb'),
@@ -398,6 +399,13 @@ export class Scene3DShip {
       sideVc.position.set(-0.9, 1.98, -5.2);
       sideVc.rotation.y = 0.0;
       this.shipFullRig.add(sideVc);
+      this.pivots.sideVcHuman = sideVc;
+
+      sideVcThalori.position.set(-0.9, 1.98, -5.2);
+      sideVcThalori.rotation.y = 0.0;
+      sideVcThalori.visible = false;
+      this.shipFullRig.add(sideVcThalori);
+      this.pivots.sideVcThalori = sideVcThalori;
 
       sideRunaway.position.set(1.85, 1.52, -0.8);
       sideRunaway.rotation.y = -Math.PI * 0.5;
@@ -1027,7 +1035,7 @@ export class Scene3DShip {
       pl.intensity = (region.id === 'zone3' ? 3.2 : 3.8) * flick * cabinDimMul;
     }
     if (this.cabinFill) {
-      this.cabinFill.color.setHex(region.id === 'zone3' ? 0x62b4d8 : 0xffd8a2);
+      this.cabinFill.color.setHex(region.submerged ? 0x4ad8ea : region.id === 'zone3' ? 0x62b4d8 : 0xffd8a2);
       this.cabinFill.intensity = 2.2 * (this.cabinDimMode ? 0.46 : 1.0);
     }
     for (const bl of this.bowLights) {
@@ -1084,10 +1092,11 @@ export class Scene3DShip {
         }
       }
 
-      // 2. Special / Reverse Compass Needle
+      // 2. Special / Reverse Compass Needle (Locks dead straight toward Wanderyl center in Acts III–IV!)
       let targetC = ((state.day % 4) / 4) * Math.PI * 2;
       if (region.id === 'zone3') targetC = 2.4 + Math.sin(t * 1.4) * 0.08;
       else if (region.reverse) targetC = Math.PI - ((state.day - 4) / 8) * Math.PI * 2;
+      else if (region.act >= 3) targetC = 0;
       this.compassAngle += (targetC - this.compassAngle) * Math.min(1, dt * 2.2);
       if (this.pivots.compassNeedle) {
         this.pivots.compassNeedle.rotation.y = this.compassAngle + (frozen ? 0 : Math.sin(t * 2.5) * 0.02);
@@ -1371,7 +1380,7 @@ export class Scene3DShip {
       }
 
       if (this.pivots.vcWrap && this.pivots.vcHuman) {
-        const showThalori = region.id === 'erased' || (region.id === 'zone3' && Math.sin(t * 0.4) > 0.85);
+        const showThalori = day >= 12.0 || (region.id === 'zone3' && Math.sin(t * 0.4) > 0.85);
         this.pivots.vcHuman.visible = !showThalori;
         if (this.pivots.vcThalori) this.pivots.vcThalori.visible = showThalori;
         if (!frozen) {
@@ -1473,10 +1482,29 @@ export class Scene3DShip {
       }
     }
 
-    // ── VIEW 4 SIDE PROFILE: BILLOWING SAILS (+ GUSTS!) & ZONE 1C DISGUISE PENNANT SWAP! ──
+    // ── VIEW 4 SIDE PROFILE: BILLOWING SAILS (+ BATTLE SCARRING!), THALORI DECK SWAP & PENNANT! ──
     if (view === 4) {
+      const showThaloriSide = day >= 12.0;
+      if (this.pivots.sideVcHuman) this.pivots.sideVcHuman.visible = !showThaloriSide;
+      if (this.pivots.sideVcThalori) this.pivots.sideVcThalori.visible = showThaloriSide;
+
       const gBoost = this._gust.value * 0.14;
       const billow = 1.0 + Math.sin(wt * 1.8) * 0.08 + gBoost;
+      const scarred = (state.ship_scarring || 0) >= 2;
+      if (this._lastScarredState !== scarred) {
+        this._lastScarredState = scarred;
+        const scarMul = new THREE.Color(0x8e7c6c);
+        for (const sNode of [this.pivots.sailFore, this.pivots.sailMain, this.pivots.sailMizzen]) {
+          if (!sNode) continue;
+          sNode.traverse((n) => {
+            if (n.isMesh && n.material && n.material.color) {
+              if (n.userData._origColorHex === undefined) n.userData._origColorHex = n.material.color.getHex();
+              n.material.color.setHex(n.userData._origColorHex);
+              if (scarred) n.material.color.multiply(scarMul);
+            }
+          });
+        }
+      }
       if (this.pivots.sailFore) this.pivots.sailFore.scale.z = billow;
       if (this.pivots.sailMain) this.pivots.sailMain.scale.z = 1.0 + Math.sin(wt * 1.8 + 0.5) * 0.09 + gBoost;
       if (this.pivots.sailMizzen) this.pivots.sailMizzen.rotation.y = Math.sin(wt * 1.3) * 0.08 + gBoost * 0.5;
@@ -1484,8 +1512,8 @@ export class Scene3DShip {
         this.pivots.flagPennant.rotation.y = Math.sin(wt * (4.5 + this._gust.value * 3.0)) * (0.24 + this._gust.value * 0.18);
       }
       if (this.pivots.flagCloth && this.pivots.flagCloth.material) {
-        // Visibly swap merchant disguise pennant color in Zone 1C (Gov Coast)!
-        const hex = region.subStretch === '1C' ? 0x2a5e8a : region.zone === 2 ? 0x2f6b5c : 0x9e342e;
+        // Visibly swap merchant disguise pennant color in Zone 1C (Gov Coast) & scorch post-Battle of The End!
+        const hex = scarred ? 0x3b2c2a : region.subStretch === '1C' ? 0x2a5e8a : region.zone === 2 ? 0x2f6b5c : 0x9e342e;
         this.pivots.flagCloth.material.color.setHex(hex);
       }
     }
