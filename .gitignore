@@ -1,0 +1,24 @@
+# Heavy raw renders, zone bundles, audio & generated binary assets
+SoarT - Zone 1/
+take1 scenes game events feedback images 1/
+assets/art/
+assets/audio/
+assets/models/*.glb
+assets/models/*.gltf
+assets/models/*.blend
+assets/models/*.png
+data/
+__pycache__/
+*.pyc
+*.blend1
+*.mp4
+*.mkv
+*.wav
+*.mp3
+*.ogg
+*.zip
+*.tar.gz
+*.log
+.env
+.env.*
+.DS_Store
