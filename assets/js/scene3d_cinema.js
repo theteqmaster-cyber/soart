@@ -12,6 +12,7 @@
 
 import { THREE, loadModel, loadSubModel, findNode } from './model_loader.js';
 import { interpolateLore } from './lore_data.js';
+import { handlesEndgameOrb, buildEndgameDiorama, animateEndgameDiorama } from './scene3d_cinema_endgame.js';
 
 const STAGE_Z = -900;
 const CABIN_OFFSET_X = 65;
@@ -415,6 +416,8 @@ export class Scene3DCinema {
     // Defaults
     this.stageWater.visible = true;
     this._waterAmp = 0.42;
+    this.stageWaterMat.transparent = false;
+    this.stageWaterMat.opacity = 1.0;
     this.stageWaterMat.color.set(0x0f5c70);
     this.stageWaterMat.roughness = 0.34;
     this.stageWaterMat.metalness = 0.14;
@@ -434,6 +437,12 @@ export class Scene3DCinema {
     this.accentLight2.color.set(0xffb85c);
     this.accentLight2.intensity = 5.0;
     this.accentLight2.position.set(CABIN_OFFSET_X + 0.68, 2.05, 0.78);
+
+    // Delegate all 31 bespoke Act II–IV Endgame Orbs (R01..R14, S01..S04, E01..E04, F01_WAR..F09_WHY) cleanly!
+    if (handlesEndgameOrb(orb)) {
+      buildEndgameDiorama(this, orb, tok);
+      return;
+    }
 
     if (type === 'soul_borrowing') {
       // ── F01: Thalori walks NOSE-FIRST left->right toward sleeping dockhand + browSeal squarely on forehead! ──
@@ -500,7 +509,7 @@ export class Scene3DCinema {
 
       this._spawnCabinCutSet(tok, { diary: true, captain: true });
 
-    } else if (type === 'gov_warship' || type === 'first_blood') {
+    } else if (type === 'gov_warship') {
       // ── F02: COLOSSAL WORLD GOVERNMENT NAVAL ARMADA! (3 Warships + White Citadel + 18-Marine Parade Regiment + Officer's Quarters Cut + Rolling Dual-Deck Broadside!) ──
       this.stageWaterMat.color.set(0x1494a8);
       this._waterAmp = 0.58;
@@ -1377,8 +1386,9 @@ export class Scene3DCinema {
         this.onFinish = null;
         this._stopVoiceClip();
         if (audioEngine) audioEngine.setNarrationDucking(false);
+        const cutAlreadyFired = !!(this.fxNodes && this.fxNodes.cutFired);
         this._clearActors();
-        if (done && done.onCompleteAudio === 'searchlight_cut' && audioEngine) {
+        if (done && done.onCompleteAudio === 'searchlight_cut' && !cutAlreadyFired && audioEngine) {
           audioEngine.triggerSearchlightCut();
         }
         if (cb) cb(done);
@@ -1470,6 +1480,12 @@ export class Scene3DCinema {
     const cx = CABIN_OFFSET_X;
     camera.fov = 44;
 
+    if (handlesEndgameOrb(this.orb)) {
+      animateEndgameDiorama(this, fi, u, prog, dt, t, camera, audioEngine);
+      camera.updateProjectionMatrix();
+      return;
+    }
+
     if (type === 'soul_borrowing') {
       const inCabin = fi >= 4;
       this.stageWater.visible = !inCabin;
@@ -1539,7 +1555,7 @@ export class Scene3DCinema {
         this._focusAnchorDiary(camera, u);
       }
 
-    } else if (type === 'gov_warship' || type === 'first_blood') {
+    } else if (type === 'gov_warship') {
       // ── 5 Audio-Locked Beats: 0=Colossal 3-Ship Armada -> 1=16-Marine Regiment & Quarterdeck Captain Speech -> 2=Cold Officer's Quarters Dispatch -> 3=Dual-Deck Armada Broadside -> 4=Calm Carybrl Deck! ──
       const inQuarters = fi === 2;
       this.stageWater.visible = !inQuarters;
