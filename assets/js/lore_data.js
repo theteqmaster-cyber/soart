@@ -13,6 +13,28 @@ export const DAY_SECONDS = (window.SOART_BOOT && window.SOART_BOOT.daySeconds) |
 export const CYCLE_DAYS = 25.0;
 
 /**
+ * Opening Prologue: The Captain's Dream & Dawn at Wake-Up Coast (P00_DREAM)
+ * Plays on fresh Day 0 start, "Start From the Beginning", or "Replay Opening Dream".
+ * Strictly guards all 8 Protected Unknowns while hooking the player into the voyage.
+ */
+export const PROLOGUE_EVENT = {
+  id: 'P00_DREAM',
+  title: "The Captain's Dream",
+  subtitle: 'Prologue — Dawn at {{wakePort}}',
+  scoreFile: '/soart/assets/audio/prologue_score.mp3',
+  duration: 64,
+  frames: [
+    { t: 0.00, caption: 'For centuries, he believed Death could never touch him—not while the stolen Key of SoarT burned against his ribs.' },
+    { t: 0.14, caption: 'Then came the dream. Always the same cold stone. Always a towering white coat with no face beneath the collar.' },
+    { t: 0.28, caption: 'An unfamiliar half-forged blade… and for the first time in an ageless life, the cold, unmistakable sting of Death.' },
+    { t: 0.43, caption: 'Dawn breaks over {{wakePort}}—turquoise swells, crying gulls, and warm sun across peaceful stone roofs.' },
+    { t: 0.56, caption: 'Inside the Carybrl’s warm cabin, the Captain jolts upright in cold sweat—remembering no war, no faces, only the quiet certainty that Death has found his trail.' },
+    { t: 0.72, caption: 'Refusing to wait in port for the dream to return, he logs Day One—setting sail beside his loyal Vice Captain toward the rumored End of the Sea, hoping the Guardian holds answers.' },
+    { t: 0.87, caption: 'Sail quietly. Listen to the records. Read the margins… and remember what the sea tries to make you forget.' },
+  ],
+};
+
+/**
  * Determine region descriptor from current in-world day [0..25]
  */
 export function getRegionForDay(day, submerged = false) {
