@@ -46,6 +46,7 @@ export class SoarTAudioEngine {
     this.mspotIndex = 0;
     this.mspotLoading = false;
     this.mspotCurrentTitle = '';
+    this.prologueMuted = false;
   }
 
   /**
@@ -242,8 +243,21 @@ export class SoarTAudioEngine {
     this.narrationDucked = !!active;
     if (!this.started || !this.ctx || !this.duckGain) return;
     const now = this.ctx.currentTime;
+    const target = this.prologueMuted ? 0.0001 : (this.narrationDucked ? 0.36 : 1.0);
     // Gently dip sea & Gramophone music (-8.5 dB) while Old Man Narrator speaks, then swell smoothly back!
-    this.duckGain.gain.setTargetAtTime(this.narrationDucked ? 0.36 : 1.0, now, 0.35);
+    this.duckGain.gain.setTargetAtTime(target, now, 0.35);
+  }
+
+  /**
+   * Mutes live sea & Gramophone cleanly while the bespoke Opening Prologue orchestral score plays,
+   * then swells smoothly back into the Cabin vinyl on handoff to View 1!
+   */
+  setPrologueMute(active) {
+    this.prologueMuted = !!active;
+    if (!this.started || !this.ctx || !this.duckGain) return;
+    const now = this.ctx.currentTime;
+    const target = this.prologueMuted ? 0.0001 : (this.narrationDucked ? 0.36 : 1.0);
+    this.duckGain.gain.setTargetAtTime(target, now, this.prologueMuted ? 0.15 : 0.85);
   }
 
   setMute(mute) {
