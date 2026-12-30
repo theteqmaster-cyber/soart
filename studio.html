@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SoarT — 3D Asset Studio &amp; Model Matcher</title>
+<style>
+  :root {
+    --bg-deep: #0b0d12;
+    --bg-panel: #141216;
+    --bg-card: #1b171b;
+    --bg-input: #0f0d11;
+    --border: rgba(212, 168, 82, 0.24);
+    --border-hi: rgba(232, 188, 102, 0.56);
+    --gold: #dfb258;
+    --cream: #f1e4cb;
+    --muted: rgba(220, 206, 178, 0.64);
+    --green: #4fd19b;
+    --amber: #f5b841;
+    --blue: #5ec2f2;
+    --crimson: #ef5362;
+    --purple: #b88cff;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg-deep); color: var(--cream);
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  /* ── TOP HEADER ── */
+  #topbar {
+    height: 52px;
+    background: linear-gradient(180deg, #1b1615, #120f12);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .brand-gem {
+    width: 16px; height: 22px;
+    background: linear-gradient(155deg, #f9d988, #c98e2b 60%, #6d430f);
+    clip-path: polygon(50% 0%, 100% 42%, 50% 100%, 0% 42%);
+    box-shadow: 0 0 12px rgba(223, 178, 88, 0.5);
+  }
+  .brand h1 { font-size: 16px; font-weight: normal; letter-spacing: 0.8px; color: #f7ebd4; }
+  .brand span { font-size: 11px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-left: 6px; }
+
+  .filter-pills { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
+  .pill {
+    font-family: inherit; font-size: 11.5px;
+    padding: 5px 10px; border-radius: 999px; cursor: pointer;
+    background: rgba(255, 244, 218, 0.04); color: var(--cream);
+    border: 1px solid rgba(212, 168, 82, 0.25); white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .pill:hover { background: rgba(255, 244, 218, 0.10); }
+  .pill.active { background: rgba(212, 168, 82, 0.22); border-color: var(--gold); color: #fff4d8; }
+  .pill b { margin-left: 4px; font-weight: bold; }
+  .pill.plugged b { color: var(--green); }
+  .pill.edited b  { color: var(--amber); }
+  .pill.staged b  { color: var(--blue); }
+  .pill.missing b { color: var(--crimson); }
+
+  .top-actions { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .tbtn {
+    font-family: inherit; font-size: 12px;
+    padding: 6px 11px; border-radius: 4px; cursor: pointer;
+    background: rgba(255, 245, 224, 0.06); color: var(--cream);
+    border: 1px solid var(--border); text-decoration: none;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .tbtn:hover { background: rgba(255, 245, 224, 0.13); border-color: var(--border-hi); }
+  .tbtn.gold { background: rgba(164, 114, 38, 0.34); border-color: rgba(223, 178, 88, 0.6); color: #fdf1d4; }
+  .tbtn.gold:hover { background: rgba(188, 132, 46, 0.5); }
+
+  /* ── 3-PANE WORKSPACE ── */
+  #workspace {
+    display: grid;
+    grid-template-columns: 300px 1fr 355px;
+    height: calc(100vh - 52px);
+  }
+  @media (max-width: 1080px) {
+    #workspace { grid-template-columns: 245px 1fr 310px; }
+  }
+
+  /* ── LEFT CATALOG SIDEBAR ── */
+  #catalog-pane {
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .cat-controls {
+    padding: 10px; border-bottom: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .cat-controls input, .cat-controls select {
+    width: 100%; padding: 7px 9px; border-radius: 4px;
+    background: var(--bg-input); color: var(--cream);
+    border: 1px solid var(--border); font-family: inherit; font-size: 12.5px;
+    outline: none;
+  }
+  .cat-controls input:focus, .cat-controls select:focus { border-color: var(--gold); }
+
+  #model-list {
+    flex: 1; overflow-y: auto; padding: 8px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .m-item {
+    padding: 8px 10px; border-radius: 5px; cursor: pointer;
+    background: rgba(255, 246, 226, 0.025);
+    border: 1px solid rgba(212, 168, 82, 0.12);
+    transition: background 0.14s, border-color 0.14s;
+  }
+  .m-item:hover { background: rgba(255, 246, 226, 0.065); border-color: rgba(212, 168, 82, 0.32); }
+  .m-item.selected {
+    background: rgba(186, 134, 48, 0.18);
+    border-color: var(--gold);
+    box-shadow: inset 3px 0 0 var(--gold);
+  }
+  .m-item-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+  .m-name {
+    font-size: 12px; color: #f6ebd4;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .m-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10.5px; color: var(--muted); }
+  .badges { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+  .badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.4px;
+    padding: 1.5px 5px; border-radius: 3px; text-transform: uppercase;
+  }
+  .badge.plugged { background: rgba(79, 209, 155, 0.16); color: var(--green); border: 1px solid rgba(79, 209, 155, 0.4); }
+  .badge.edited  { background: rgba(245, 184, 65, 0.18); color: var(--amber); border: 1px solid rgba(245, 184, 65, 0.45); }
+  .badge.staged  { background: rgba(94, 194, 242, 0.16); color: var(--blue); border: 1px solid rgba(94, 194, 242, 0.42); }
+  .badge.missing { background: rgba(239, 83, 98, 0.20); color: var(--crimson); border: 1px solid rgba(239, 83, 98, 0.5); }
+  .badge.ov      { background: rgba(184, 140, 255, 0.18); color: var(--purple); border: 1px solid rgba(184, 140, 255, 0.42); }
+
+  /* ── CENTER 3D VIEWPORT ── */
+  #viewport-pane {
+    position: relative; overflow: hidden;
+    background: radial-gradient(circle at center, #1e2736 0%, #0d121a 78%);
+  }
+  #studio-canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  #studio-canvas:active { cursor: grabbing; }
+
+  #vp-hud-top {
+    position: absolute; top: 12px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; gap: 10px;
+  }
+  .vp-chip {
+    background: rgba(12, 13, 18, 0.78);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(6px);
+    padding: 7px 11px; border-radius: 5px;
+    font-size: 11.5px; color: var(--cream);
+    pointer-events: auto;
+  }
+  .vp-chip .sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .vp-subselect {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .vp-subselect select {
+    background: var(--bg-input); color: var(--cream);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 4px 7px; font-size: 11.5px; font-family: inherit;
+  }
+
+  #vp-toolbar {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+    background: rgba(12, 13, 18, 0.84);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(6px);
+    padding: 6px 9px; border-radius: 6px; max-width: calc(100% - 24px);
+  }
+  .vtool {
+    font-family: inherit; font-size: 11px;
+    padding: 4px 8px; border-radius: 4px; cursor: pointer;
+    background: rgba(255, 245, 224, 0.05); color: #e6d8be;
+    border: 1px solid rgba(212, 168, 82, 0.22);
+  }
+  .vtool:hover { background: rgba(255, 245, 224, 0.12); }
+  .vtool.on { background: rgba(212, 168, 82, 0.25); border-color: var(--gold); color: #fff4d8; }
+  .vsep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+  #vp-toolbar select {
+    background: var(--bg-input); color: var(--cream);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 4px 6px; font-size: 11px; font-family: inherit;
+  }
+
+  /* ── RIGHT INSPECTOR PANE ── */
+  #inspector-pane {
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  #inspector-scroll {
+    flex: 1; overflow-y: auto; padding: 12px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .icard {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 5px; padding: 11px 12px;
+  }
+  .icard h3 {
+    font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 9px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .kv-row {
+    display: flex; justify-content: space-between; gap: 8px;
+    font-size: 11.5px; margin-bottom: 5px; color: var(--muted);
+  }
+  .kv-row strong { color: var(--cream); font-weight: normal; text-align: right; word-break: break-word; }
+
+  .tag-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px; padding: 2px 6px; border-radius: 3px;
+    background: rgba(255, 245, 224, 0.06); color: #e2d4ba;
+    border: 1px solid rgba(212, 168, 82, 0.2);
+  }
+
+  .ctrl-row { margin-bottom: 9px; }
+  .ctrl-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; margin-bottom: 4px; color: #e8dac0;
+  }
+  .ctrl-head span.val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--gold); }
+  input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+  .check-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--cream); cursor: pointer; }
+
+  .mat-box {
+    background: rgba(10, 9, 13, 0.56);
+    border: 1px solid rgba(212, 168, 82, 0.16);
+    border-radius: 4px; padding: 8px 9px; margin-bottom: 8px;
+  }
+  .mat-title {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; color: #f4dfae; margin-bottom: 7px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .mat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+  .color-pick {
+    display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted);
+  }
+  .color-pick input[type="color"] {
+    width: 28px; height: 22px; border: 1px solid var(--border);
+    background: transparent; border-radius: 3px; cursor: pointer; padding: 0;
+  }
+
+  .review-row { display: flex; gap: 6px; margin-top: 8px; }
+  .review-row select, .icard textarea {
+    width: 100%; background: var(--bg-input); color: var(--cream);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 6px 8px; font-family: inherit; font-size: 11.5px;
+  }
+  .icard textarea { resize: vertical; min-height: 52px; margin-top: 6px; }
+
+  /* ── STICKY INSPECTOR FOOTER (SAVE LIVE / RESET ORIGINAL) ── */
+  #inspector-footer {
+    border-top: 1px solid var(--border);
+    background: #171316;
+    padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .foot-btns { display: grid; grid-template-columns: 1.35fr 1fr; gap: 8px; }
+  .fbtn {
+    font-family: inherit; font-size: 12.5px; padding: 9px 10px;
+    border-radius: 4px; cursor: pointer; border: 1px solid var(--border);
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .fbtn.save {
+    background: linear-gradient(180deg, rgba(168, 116, 38, 0.92), rgba(118, 76, 22, 0.96));
+    color: #fff6e2; border-color: rgba(235, 192, 104, 0.72);
+  }
+  .fbtn.save:hover { background: linear-gradient(180deg, rgba(192, 136, 48, 0.96), rgba(138, 90, 26, 0.98)); }
+  .fbtn.reset {
+    background: rgba(162, 34, 46, 0.25); color: #ffd9dd;
+    border-color: rgba(239, 83, 98, 0.5);
+  }
+  .fbtn.reset:hover { background: rgba(190, 42, 56, 0.42); border-color: #ff7e8a; }
+  .fbtn:disabled { opacity: 0.42; cursor: not-allowed; }
+  #toast {
+    font-size: 11px; text-align: center; min-height: 15px; color: var(--green);
+  }
+  #toast.err { color: var(--crimson); }
+</style>
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand">
+    <div class="brand-gem"></div>
+    <h1>SoarT 3D Asset Studio <span>Matcher &amp; Live Sandbox</span></h1>
+  </div>
+
+  <div class="filter-pills" id="filter-pills">
+    <button class="pill active" data-filter="all">All <b id="cnt-all">0</b></button>
+    <button class="pill plugged" data-filter="plugged">Plugged In <b id="cnt-plugged">0</b></button>
+    <button class="pill edited" data-filter="edited">Edited / Tweaked <b id="cnt-edited">0</b></button>
+    <button class="pill staged" data-filter="staged">Staged <b id="cnt-staged">0</b></button>
+    <button class="pill missing" data-filter="missing">Missing <b id="cnt-missing">0</b></button>
+  </div>
+
+  <div class="top-actions">
+    <button class="tbtn" id="btn-rescan" title="Re-scan /assets/models and JS references">Rescan Disk</button>
+    <button class="tbtn" id="btn-approve-all" title="Lock current SHA-1 hashes as clean baseline">Approve All</button>
+    <a class="tbtn gold" href="/soart/" target="_blank" rel="noopener">Open Live SoarT &#8599;</a>
+    <a class="tbtn" href="/">Gateway</a>
+  </div>
+</header>
+
+<main id="workspace">
+  <!-- LEFT: MODEL CATALOG & MATCHER -->
+  <aside id="catalog-pane">
+    <div class="cat-controls">
+      <input type="text" id="search-input" placeholder="Filter models, sub-models, scripts...">
+      <select id="cat-select">
+        <option value="all">All Categories</option>
+      </select>
+    </div>
+    <div id="model-list"></div>
+  </aside>
+
+  <!-- CENTER: 3D TURNTABLE VIEWPORT (0 FPS IDLE / 30 FPS ACTIVE) -->
+  <section id="viewport-pane">
+    <canvas id="studio-canvas"></canvas>
+
+    <div id="vp-hud-top">
+      <div class="vp-chip">
+        <div id="vp-title">Select a 3D model from the catalog</div>
+        <div class="sub mono" id="vp-stats">0 tris &bull; 0 meshes &bull; Idle 0 FPS</div>
+      </div>
+
+      <div class="vp-chip vp-subselect" id="submodel-wrap" style="display:none;">
+        <label for="submodel-select" style="font-size:11px;color:var(--muted);">Inspect:</label>
+        <select id="submodel-select"></select>
+      </div>
+    </div>
+
+    <div id="vp-toolbar">
+      <select id="light-preset" title="SoarT Zone Lighting">
+        <option value="studio">Studio Neutral</option>
+        <option value="cabin">Cabin Warm Lantern</option>
+        <option value="z1day">Zone 1 Daylight</option>
+        <option value="z1sunset">Zone 1 Sunset</option>
+        <option value="z2fog">Zone 2 Mist</option>
+        <option value="z3eclipse">Zone 3 Eclipse</option>
+        <option value="z4ash">Zone 4 Ash</option>
+      </select>
+      <div class="vsep"></div>
+      <button class="vtool" id="t-spin">Turntable</button>
+      <button class="vtool on" id="t-axis">Forward -Z</button>
+      <button class="vtool on" id="t-grid">1m Grid</button>
+      <button class="vtool" id="t-wire">Wireframe</button>
+      <button class="vtool" id="t-bounds">Bounds</button>
+      <button class="vtool" id="t-pivots">Pivots</button>
+      <div class="vsep"></div>
+      <button class="vtool" id="t-frame">Auto-Frame</button>
+    </div>
+  </section>
+
+  <!-- RIGHT: MATCHER DETAILS, LIVE LOOKDEV OVERRIDES & RESET -->
+  <aside id="inspector-pane">
+    <div id="inspector-scroll">
+      <div class="icard" id="card-matcher">
+        <h3>Game Matcher <span id="insp-badge"></span></h3>
+        <div class="kv-row"><span>Override Key</span><strong class="mono" id="insp-key">&mdash;</strong></div>
+        <div class="kv-row"><span>Blender Source</span><strong class="mono" id="insp-blender">&mdash;</strong></div>
+        <div class="kv-row"><span>Disk Hash / Size</span><strong class="mono" id="insp-hash">&mdash;</strong></div>
+        <div class="kv-row"><span>Approved Hash</span><strong class="mono" id="insp-apphash">&mdash;</strong></div>
+        <div class="kv-row"><span>Plugged In Scripts</span></div>
+        <div class="tag-list" id="insp-used"></div>
+
+        <div class="review-row">
+          <select id="review-status">
+            <option value="approved">Status: Approved</option>
+            <option value="needs_tweak">Status: Needs Tweak</option>
+            <option value="draft">Status: Draft</option>
+          </select>
+          <button class="tbtn" id="btn-save-review" style="white-space:nowrap;">Save Review</button>
+        </div>
+        <textarea id="review-note" placeholder="Short review note (e.g. 'darken coat navy, check forward yaw')..."></textarea>
+      </div>
+
+      <div class="icard">
+        <h3>Live Transform &amp; Shading <span class="mono" style="font-size:10px;color:var(--muted);" id="ov-state-tag">Original GLB</span></h3>
+        <div class="ctrl-row">
+          <div class="ctrl-head"><span>Scale Multiplier</span><span class="val" id="val-scale">1.00x</span></div>
+          <input type="range" id="ctl-scale" min="0.25" max="3.00" step="0.01" value="1.00">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head"><span>Ground Y Offset (m)</span><span class="val" id="val-yoff">0.00 m</span></div>
+          <input type="range" id="ctl-yoff" min="-3.00" max="3.00" step="0.02" value="0.00">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-head"><span>Facing Yaw Offset (&deg;)</span><span class="val" id="val-yaw">0&deg;</span></div>
+          <input type="range" id="ctl-yaw" min="-180" max="180" step="5" value="0">
+        </div>
+        <label class="check-row">
+          <input type="checkbox" id="ctl-flat" checked>
+          <span>Flat Shaded Facets (SoarT Style)</span>
+        </label>
+      </div>
+
+      <div class="icard">
+        <h3>Live Materials <span class="mono" style="font-size:10px;color:var(--muted);" id="mat-count">0</span></h3>
+        <div id="materials-list"></div>
+      </div>
+
+      <div class="icard">
+        <h3>Named Pivots &amp; Anchors <span class="mono" style="font-size:10px;color:var(--muted);" id="pivot-count">0</span></h3>
+        <div class="tag-list" id="pivots-list"></div>
+      </div>
+    </div>
+
+    <div id="inspector-footer">
+      <div class="foot-btns">
+        <button class="fbtn save" id="btn-save-live" disabled>Save to Live Game</button>
+        <button class="fbtn reset" id="btn-reset-orig" disabled>Reset to Original</button>
+      </div>
+      <div id="toast"></div>
+    </div>
+  </aside>
+</main>
+
+<script type="module">
+import * as THREE from '/soart/assets/vendor/three.module.js';
+import { GLTFLoader } from '/soart/assets/vendor/GLTFLoader.js';
+import { applyModelOverride } from '/soart/assets/js/model_loader.js';
+
+const API = '/soart/studio_api.php';
+const loader = new GLTFLoader();
+
+// ── STATE ──
+let scanData = { counts: {}, models: [], overrides: {} };
+let activeFilter = 'all';
+let selectedModel = null;
+let selectedSub = ''; // '' = full GLB, or exact sub-model node name
+let rawLoadedScene = null;
+let currentDisplayRoot = null;
+let origMaterialsSnapshot = new Map(); // matName -> { colorHex, emissiveHex, emissiveIntensity, roughness, metalness }
+let draftOverride = null; // { scale, yOffset, yawDeg, flatShading, materials: {} }
+
+// ── THREE.JS RENDER-ON-DEMAND TURNTABLE ENGINE (0 FPS WHEN IDLE, 30 FPS CAP WHILE INTERACTING!) ──
+const canvas = document.getElementById('studio-canvas');
+const vpPane = document.getElementById('viewport-pane');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'default' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x131924);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 500);
+
+// Lights
+const hemiLight = new THREE.HemisphereLight(0xdce8f8, 0x3b3024, 0.9);
+const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.65);
+keyLight.position.set(12, 18, 14);
+const rimLight = new THREE.DirectionalLight(0x7ca6d8, 0.65);
+rimLight.position.set(-14, 8, -12);
+scene.add(hemiLight, keyLight, rimLight);
+
+// Helpers
+const gridHelper = new THREE.GridHelper(24, 24, 0x5c4a2e, 0x262c38);
+scene.add(gridHelper);
+
+// Forward -Z Direction Arrow (matches Blender +Y -> Three.js -Z rule!)
+const forwardArrow = new THREE.ArrowHelper(
+  new THREE.Vector3(0, 0, -1),
+  new THREE.Vector3(0, 0.04, 0),
+  2.2,
+  0x48e5ff,
+  0.42,
+  0.24
+);
+scene.add(forwardArrow);
+
+const modelStage = new THREE.Group();
+scene.add(modelStage);
+
+const pivotMarkersGroup = new THREE.Group();
+pivotMarkersGroup.visible = false;
+scene.add(pivotMarkersGroup);
+
+let boundsHelper = null;
+
+// Orbit Camera State
+const orbit = {
+  theta: 0.68,
+  phi: 1.18,
+  radius: 5.0,
+  target: new THREE.Vector3(0, 1.0, 0),
+  dragging: false,
+  panning: false,
+  lastX: 0,
+  lastY: 0,
+};
+
+let turntableOn = false;
+let wireframeOn = false;
+let boundsOn = false;
+let pivotsOn = false;
+let needsRender = true;
+let rafId = null;
+let lastFrameTs = 0;
+
+function updateCamera() {
+  const sinP = Math.sin(orbit.phi);
+  camera.position.set(
+    orbit.target.x + orbit.radius * sinP * Math.sin(orbit.theta),
+    orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+    orbit.target.z + orbit.radius * sinP * Math.cos(orbit.theta)
+  );
+  camera.lookAt(orbit.target);
+}
+
+function requestStudioRender() {
+  needsRender = true;
+  if (!rafId && !document.hidden) {
+    rafId = requestAnimationFrame(renderLoop);
+  }
+}
+
+function renderLoop(ts) {
+  rafId = null;
+  if (document.hidden) return;
+
+  // Strict 30 FPS eco cap so Studio stays whisper-cool on Intel UHD 620!
+  if (turntableOn && lastFrameTs > 0 && (ts - lastFrameTs) < 32.5) {
+    rafId = requestAnimationFrame(renderLoop);
+    return;
+  }
+  const dt = lastFrameTs > 0 ? Math.min(0.1, (ts - lastFrameTs) / 1000) : 0.033;
+  lastFrameTs = ts;
+
+  if (turntableOn) {
+    orbit.theta += dt * 0.52;
+    needsRender = true;
+  }
+
+  if (needsRender) {
+    updateCamera();
+    renderer.render(scene, camera);
+    needsRender = false;
+  }
+
+  updateRenderStateTag(turntableOn || orbit.dragging || orbit.panning);
+
+  if (turntableOn) {
+    rafId = requestAnimationFrame(renderLoop);
+  }
+}
+
+let cachedTriCount = 0, cachedMeshCount = 0, cachedDims = '';
+function updateRenderStateTag(active) {
+  const el = document.getElementById('vp-stats');
+  if (!el) return;
+  const fpsStr = active ? '30 FPS Eco' : 'Idle 0 FPS';
+  el.textContent = `${cachedTriCount.toLocaleString()} tris • ${cachedMeshCount} meshes${cachedDims ? ' • ' + cachedDims : ''} • ${fpsStr}`;
+}
+
+function resizeViewport() {
+  const w = vpPane.clientWidth || 640;
+  const h = vpPane.clientHeight || 480;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(1, h);
+  camera.updateProjectionMatrix();
+  requestStudioRender();
+}
+window.addEventListener('resize', resizeViewport);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && turntableOn) requestStudioRender();
+});
+
+// Pointer Orbit / Pan / Zoom
+canvas.addEventListener('mousedown', (e) => {
+  if (e.button === 2 || e.shiftKey) orbit.panning = true;
+  else orbit.dragging = true;
+  orbit.lastX = e.clientX;
+  orbit.lastY = e.clientY;
+});
+window.addEventListener('mouseup', () => {
+  orbit.dragging = false;
+  orbit.panning = false;
+  updateRenderStateTag(turntableOn);
+});
+window.addEventListener('mousemove', (e) => {
+  if (!orbit.dragging && !orbit.panning) return;
+  const dx = e.clientX - orbit.lastX;
+  const dy = e.clientY - orbit.lastY;
+  orbit.lastX = e.clientX;
+  orbit.lastY = e.clientY;
+  if (orbit.dragging) {
+    orbit.theta -= dx * 0.0085;
+    orbit.phi = Math.max(0.08, Math.min(Math.PI - 0.08, orbit.phi - dy * 0.0085));
+  } else if (orbit.panning) {
+    const panScale = orbit.radius * 0.0018;
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+    orbit.target.addScaledVector(right, -dx * panScale);
+    orbit.target.addScaledVector(up, dy * panScale);
+  }
+  requestStudioRender();
+});
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  orbit.radius = Math.max(0.35, Math.min(180, orbit.radius * (e.deltaY > 0 ? 1.12 : 0.89)));
+  requestStudioRender();
+}, { passive: false });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('dblclick', () => autoFrameCurrent());
+
+// Lighting Presets matching SoarT Zones!
+const LIGHT_PRESETS = {
+  studio:   { bg: 0x131924, hemiTop: 0xdce8f8, hemiBot: 0x3b3024, hemiI: 0.90, keyCol: 0xfff1dc, keyI: 1.65, rimCol: 0x7ca6d8, rimI: 0.65 },
+  cabin:    { bg: 0x160f0c, hemiTop: 0xffd699, hemiBot: 0x3b2416, hemiI: 0.85, keyCol: 0xffc878, keyI: 1.85, rimCol: 0xd48b48, rimI: 0.55 },
+  z1day:    { bg: 0x3d7ca8, hemiTop: 0xe6f4ff, hemiBot: 0x2d6878, hemiI: 1.05, keyCol: 0xfff4d8, keyI: 1.90, rimCol: 0x86d4ea, rimI: 0.50 },
+  z1sunset: { bg: 0x2a2436, hemiTop: 0xffa86b, hemiBot: 0x24384e, hemiI: 0.92, keyCol: 0xff9b54, keyI: 1.85, rimCol: 0x6290c8, rimI: 0.60 },
+  z2fog:    { bg: 0x1e2c2b, hemiTop: 0x8db2aa, hemiBot: 0x21302e, hemiI: 0.88, keyCol: 0xc2ded6, keyI: 1.35, rimCol: 0x5c8b84, rimI: 0.55 },
+  z3eclipse:{ bg: 0x0b101c, hemiTop: 0x4ca8c4, hemiBot: 0x101824, hemiI: 0.80, keyCol: 0x68dcff, keyI: 1.45, rimCol: 0x9b68e8, rimI: 0.75 },
+  z4ash:    { bg: 0x282d35, hemiTop: 0xd8dfe6, hemiBot: 0x4a525c, hemiI: 1.00, keyCol: 0xeaf0f6, keyI: 1.45, rimCol: 0x98a4b2, rimI: 0.55 },
+};
+function applyLighting(key) {
+  const p = LIGHT_PRESETS[key] || LIGHT_PRESETS.studio;
+  scene.background.setHex(p.bg);
+  hemiLight.color.setHex(p.hemiTop);
+  hemiLight.groundColor.setHex(p.hemiBot);
+  hemiLight.intensity = p.hemiI;
+  keyLight.color.setHex(p.keyCol);
+  keyLight.intensity = p.keyI;
+  rimLight.color.setHex(p.rimCol);
+  rimLight.intensity = p.rimI;
+  requestStudioRender();
+}
+
+// ── TOAST ──
+let toastTimer = null;
+function showToast(msg, isErr = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = isErr ? 'err' : '';
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.textContent = ''; }, 4500);
+}
+
+// ── API & CATALOG RENDERING ──
+async function fetchScan() {
+  try {
+    const res = await fetch(`${API}?action=scan`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data || !data.ok) throw new Error(data?.error || 'Scan failed');
+    scanData = data;
+    updateCountsAndCategories();
+    renderCatalogList();
+    if (selectedModel) {
+      const updated = scanData.models.find((m) => m.name === selectedModel.name);
+      if (updated) {
+        selectedModel = updated;
+        renderMatcherCard();
+      }
+    } else if (scanData.models.length > 0) {
+      selectModel(scanData.models.find((m) => m.name === 'char_captain.glb') || scanData.models[0]);
+    }
+  } catch (err) {
+    showToast(`Scan error: ${err.message}`, true);
+  }
+}
+
+function updateCountsAndCategories() {
+  const c = scanData.counts || {};
+  document.getElementById('cnt-all').textContent = c.total ?? 0;
+  document.getElementById('cnt-plugged').textContent = c.plugged ?? 0;
+  document.getElementById('cnt-edited').textContent = c.edited ?? 0;
+  document.getElementById('cnt-staged').textContent = c.staged ?? 0;
+  document.getElementById('cnt-missing').textContent = c.missing ?? 0;
+
+  const sel = document.getElementById('cat-select');
+  const prev = sel.value || 'all';
+  const cats = [...new Set(scanData.models.map((m) => m.category))].sort();
+  sel.innerHTML = `<option value="all">All Categories (${scanData.models.length})</option>` +
+    cats.map((cat) => `<option value="${cat}">${cat}</option>`).join('');
+  sel.value = cats.includes(prev) ? prev : 'all';
+}
+
+function badgeLabel(state) {
+  if (state === 'plugged') return 'LIVE';
+  if (state === 'edited') return 'EDITED';
+  if (state === 'staged') return 'STAGED';
+  return 'MISSING';
+}
+
+function renderCatalogList() {
+  const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+  const cat = document.getElementById('cat-select').value || 'all';
+  const listEl = document.getElementById('model-list');
+  listEl.innerHTML = '';
+
+  const filtered = scanData.models.filter((m) => {
+    if (activeFilter !== 'all' && m.match_state !== activeFilter) return false;
+    if (cat !== 'all' && m.category !== cat) return false;
+    if (q) {
+      const hay = `${m.name} ${m.category} ${(m.used_in || []).join(' ')} ${(m.sub_models || []).join(' ')} ${m.blender_script || ''} ${m.note || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted);font-size:12px;">No models match this filter.</div>`;
+    return;
+  }
+
+  for (const m of filtered) {
+    const div = document.createElement('div');
+    div.className = 'm-item' + (selectedModel && selectedModel.name === m.name ? ' selected' : '');
+    const subTag = m.sub_models && m.sub_models.length ? ` • ${m.sub_models.length} sub` : '';
+    div.innerHTML = `
+      <div class="m-item-top">
+        <div class="m-name mono" title="${m.name}">${m.name}</div>
+        <div class="badges">
+          ${m.has_override ? '<span class="badge ov">LIVE TWEAK</span>' : ''}
+          <span class="badge ${m.match_state}">${badgeLabel(m.match_state)}</span>
+        </div>
+      </div>
+      <div class="m-meta">
+        <span>${m.category}${subTag}</span>
+        <span class="mono">${m.on_disk ? `${m.size_kb} KB` : 'missing'}</span>
+      </div>
+    `;
+    div.addEventListener('click', () => selectModel(m));
+    listEl.appendChild(div);
+  }
+}
+
+function currentOverrideKey() {
+  if (!selectedModel) return '';
+  return selectedSub ? `${selectedModel.name}#${selectedSub}` : selectedModel.name;
+}
+
+// ── MODEL LOADING & SUB-MODEL EXTRACTION ──
+function selectModel(model) {
+  selectedModel = model;
+  selectedSub = '';
+  renderCatalogList();
+  renderMatcherCard();
+
+  const subWrap = document.getElementById('submodel-wrap');
+  const subSel = document.getElementById('submodel-select');
+  if (model.sub_models && model.sub_models.length > 0) {
+    subWrap.style.display = 'flex';
+    subSel.innerHTML = `<option value="">Entire Pack (${model.sub_models.length} sub-models)</option>` +
+      model.sub_models.map((s) => `<option value="${s}">${s}</option>`).join('');
+    subSel.value = '';
+  } else {
+    subWrap.style.display = 'none';
+    subSel.innerHTML = '';
+  }
+
+  if (!model.on_disk) {
+    clearStage();
+    document.getElementById('vp-title').textContent = `${model.name} (MISSING ON DISK)`;
+    return;
+  }
+
+  document.getElementById('vp-title').textContent = `Loading ${model.name}...`;
+  const url = `/soart/assets/models/${model.name}?v=${encodeURIComponent(model.hash || Date.now())}`;
+  loader.load(
+    url,
+    (gltf) => {
+      rawLoadedScene = gltf.scene || new THREE.Group();
+      rebuildDisplayedModel(true);
+    },
+    undefined,
+    (err) => {
+      showToast(`Failed loading ${model.name}`, true);
+      console.error(err);
+    }
+  );
+}
+
+function clearStage() {
+  while (modelStage.children.length > 0) modelStage.remove(modelStage.children[0]);
+  while (pivotMarkersGroup.children.length > 0) pivotMarkersGroup.remove(pivotMarkersGroup.children[0]);
+  if (boundsHelper) { scene.remove(boundsHelper); boundsHelper = null; }
+  currentDisplayRoot = null;
+}
+
+function rebuildDisplayedModel(shouldFrame = false) {
+  clearStage();
+  if (!rawLoadedScene || !selectedModel) return;
+
+  const key = currentOverrideKey();
+  document.getElementById('vp-title').textContent = key;
+  document.getElementById('insp-key').textContent = key;
+
+  let working = rawLoadedScene.clone(true);
+  if (selectedSub) {
+    const found = working.getObjectByName(selectedSub);
+    const wrap = new THREE.Group();
+    wrap.name = selectedSub;
+    if (found) {
+      found.position.set(0, 0, 0);
+      wrap.add(found);
+    }
+    working = wrap;
+  }
+
+  // Clone materials cleanly & capture ORIGINAL unmodified Blender material values before applying overrides!
+  origMaterialsSnapshot.clear();
+  const pivotNames = [];
+  let tris = 0, meshes = 0;
+
+  working.traverse((node) => {
+    if (node.name && !node.isMesh && node.name !== 'Scene') {
+      pivotNames.push(node.name);
+    }
+    if (node.isMesh) {
+      meshes++;
+      if (node.geometry) {
+        const idx = node.geometry.index;
+        const pos = node.geometry.attributes.position;
+        tris += idx ? Math.floor(idx.count / 3) : (pos ? Math.floor(pos.count / 3) : 0);
+      }
+      const cloneMat = (m) => {
+        const cm = m.clone();
+        if ('flatShading' in cm) cm.flatShading = true;
+        const mName = cm.name || node.name || `Material_${origMaterialsSnapshot.size}`;
+        if (!cm.name) cm.name = mName;
+        if (!origMaterialsSnapshot.has(mName)) {
+          origMaterialsSnapshot.set(mName, {
+            color: cm.color ? `#${cm.color.getHexString()}` : '#cccccc',
+            emissive: cm.emissive ? `#${cm.emissive.getHexString()}` : '#000000',
+            emissiveIntensity: typeof cm.emissiveIntensity === 'number' ? cm.emissiveIntensity : 0.0,
+            roughness: typeof cm.roughness === 'number' ? cm.roughness : 0.85,
+            metalness: typeof cm.metalness === 'number' ? cm.metalness : 0.0,
+          });
+        }
+        return cm;
+      };
+      node.material = Array.isArray(node.material) ? node.material.map(cloneMat) : cloneMat(node.material);
+    }
+  });
+
+  currentDisplayRoot = working;
+  modelStage.add(currentDisplayRoot);
+
+  // Hydrate draftOverride from saved overrides.json (or clean defaults matching original GLB!)
+  const existing = (scanData.overrides && scanData.overrides[key]) || null;
+  draftOverride = {
+    scale: existing && typeof existing.scale === 'number' ? existing.scale : 1.0,
+    yOffset: existing && typeof existing.yOffset === 'number' ? existing.yOffset : 0.0,
+    yawDeg: existing && typeof existing.yawDeg === 'number' ? existing.yawDeg : 0.0,
+    flatShading: existing && existing.flatShading !== undefined ? !!existing.flatShading : true,
+    materials: existing && existing.materials ? JSON.parse(JSON.stringify(existing.materials)) : {},
+  };
+
+  cachedTriCount = tris;
+  cachedMeshCount = meshes;
+
+  // Apply current draft live via the EXACT same function used by the live SoarT game!
+  applyDraftToViewport();
+  renderTransformControls(!!existing);
+  renderMaterialsEditor();
+  renderPivotsList(pivotNames);
+
+  if (shouldFrame) autoFrameCurrent();
+  else updateBoundsAndArrow();
+
+  document.getElementById('btn-save-live').disabled = false;
+  document.getElementById('btn-reset-orig').disabled = !existing;
+  requestStudioRender();
+}
+
+function applyDraftToViewport() {
+  if (!currentDisplayRoot || !draftOverride) return;
+
+  // First reset materials back to clean original snapshot so removing/tweaking any channel is exact!
+  currentDisplayRoot.traverse((node) => {
+    if (!node.isMesh) return;
+    const mats = Array.isArray(node.material) ? node.material : [node.material];
+    for (const m of mats) {
+      const orig = origMaterialsSnapshot.get(m.name);
+      if (orig) {
+        if (m.color) m.color.set(orig.color);
+        if (m.emissive) m.emissive.set(orig.emissive);
+        if ('emissiveIntensity' in m) m.emissiveIntensity = orig.emissiveIntensity;
+        if ('roughness' in m) m.roughness = orig.roughness;
+        if ('metalness' in m) m.metalness = orig.metalness;
+      }
+      if ('wireframe' in m) m.wireframe = wireframeOn;
+      if ('flatShading' in m) m.flatShading = !!draftOverride.flatShading;
+      m.needsUpdate = true;
+    }
+  });
+
+  // Reset wrapper transform if present
+  const prevWrap = currentDisplayRoot.getObjectByName('__StudioOverrideWrap');
+  if (prevWrap) {
+    prevWrap.scale.setScalar(1);
+    prevWrap.position.set(0, 0, 0);
+    prevWrap.rotation.set(0, 0, 0);
+  }
+
+  applyModelOverride(currentDisplayRoot, draftOverride);
+  updateBoundsAndArrow();
+  requestStudioRender();
+}
+
+function updateBoundsAndArrow() {
+  if (!currentDisplayRoot) return;
+  currentDisplayRoot.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(currentDisplayRoot);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+  cachedDims = `${size.x.toFixed(2)}×${size.y.toFixed(2)}×${size.z.toFixed(2)}m`;
+
+  if (boundsHelper) { scene.remove(boundsHelper); boundsHelper = null; }
+  if (boundsOn) {
+    boundsHelper = new THREE.Box3Helper(box, 0xdfb258);
+    scene.add(boundsHelper);
+  }
+
+  // Scale Forward -Z arrow cleanly to match model size!
+  const maxDim = Math.max(size.x, size.y, size.z, 0.8);
+  forwardArrow.setLength(Math.min(18, maxDim * 0.72), Math.min(2.2, maxDim * 0.14), Math.min(1.2, maxDim * 0.08));
+
+  // Rebuild Pivot Markers
+  while (pivotMarkersGroup.children.length > 0) pivotMarkersGroup.remove(pivotMarkersGroup.children[0]);
+  const dotR = Math.max(0.028, Math.min(0.32, maxDim * 0.018));
+  const dotGeo = new THREE.OctahedronGeometry(dotR, 0);
+  const dotMat = new THREE.MeshBasicMaterial({ color: 0xffd258, depthTest: false });
+  const wp = new THREE.Vector3();
+  currentDisplayRoot.traverse((n) => {
+    if (!n.isMesh && n.name && n.name !== 'Scene' && n.name !== '__StudioOverrideWrap') {
+      n.getWorldPosition(wp);
+      const marker = new THREE.Mesh(dotGeo, dotMat);
+      marker.position.copy(wp);
+      marker.renderOrder = 99;
+      pivotMarkersGroup.add(marker);
+    }
+  });
+  updateRenderStateTag(turntableOn);
+}
+
+function autoFrameCurrent() {
+  if (!currentDisplayRoot) return;
+  currentDisplayRoot.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(currentDisplayRoot);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+  const maxDim = Math.max(size.x, size.y, size.z, 0.6);
+  orbit.target.copy(center);
+  orbit.radius = maxDim * 1.85;
+  orbit.theta = 0.65;
+  orbit.phi = 1.18;
+  updateBoundsAndArrow();
+  requestStudioRender();
+}
+
+// ── RIGHT INSPECTOR UI RENDERERS ──
+function renderMatcherCard() {
+  const m = selectedModel;
+  if (!m) return;
+  document.getElementById('insp-badge').innerHTML = `<span class="badge ${m.match_state}">${badgeLabel(m.match_state)}</span>`;
+  document.getElementById('insp-key').textContent = currentOverrideKey();
+  document.getElementById('insp-blender').textContent = m.blender_script || 'External / Unmapped';
+  document.getElementById('insp-hash').textContent = m.on_disk
+    ? `${m.hash} (${m.size_kb} KB)${m.hash_changed ? ' • CHANGED!' : ''}`
+    : 'MISSING';
+  document.getElementById('insp-apphash').textContent = m.approved_hash || 'Not yet approved';
+
+  const usedEl = document.getElementById('insp-used');
+  if (m.used_in && m.used_in.length > 0) {
+    usedEl.innerHTML = m.used_in.map((f) => `<span class="tag">${f}</span>`).join('');
+  } else {
+    usedEl.innerHTML = `<span class="tag" style="color:var(--blue);border-color:rgba(94,194,242,0.4);">Not plugged into JS yet (Staged)</span>`;
+  }
+
+  document.getElementById('review-status').value = m.review_status || 'approved';
+  document.getElementById('review-note').value = m.note || '';
+}
+
+function renderTransformControls(hasSaved) {
+  const d = draftOverride;
+  document.getElementById('ov-state-tag').textContent = hasSaved ? 'Live Override Active' : 'Original GLB';
+  document.getElementById('ov-state-tag').style.color = hasSaved ? 'var(--purple)' : 'var(--muted)';
+
+  document.getElementById('ctl-scale').value = d.scale;
+  document.getElementById('val-scale').textContent = `${d.scale.toFixed(2)}x`;
+  document.getElementById('ctl-yoff').value = d.yOffset;
+  document.getElementById('val-yoff').textContent = `${d.yOffset >= 0 ? '+' : ''}${d.yOffset.toFixed(2)} m`;
+  document.getElementById('ctl-yaw').value = d.yawDeg;
+  document.getElementById('val-yaw').textContent = `${d.yawDeg}°`;
+  document.getElementById('ctl-flat').checked = !!d.flatShading;
+}
+
+function renderMaterialsEditor() {
+  const box = document.getElementById('materials-list');
+  box.innerHTML = '';
+  document.getElementById('mat-count').textContent = String(origMaterialsSnapshot.size);
+
+  if (origMaterialsSnapshot.size === 0) {
+    box.innerHTML = `<div style="font-size:11.5px;color:var(--muted);">No editable materials found.</div>`;
+    return;
+  }
+
+  for (const [matName, orig] of origMaterialsSnapshot.entries()) {
+    const cur = Object.assign({}, orig, (draftOverride.materials && draftOverride.materials[matName]) || {});
+    const card = document.createElement('div');
+    card.className = 'mat-box';
+    card.innerHTML = `
+      <div class="mat-title"><span>${matName}</span></div>
+      <div class="mat-grid">
+        <label class="color-pick">Base <input type="color" data-prop="color" value="${cur.color}"></label>
+        <label class="color-pick">Glow <input type="color" data-prop="emissive" value="${cur.emissive}"></label>
+      </div>
+      <div class="ctrl-row" style="margin-bottom:5px;">
+        <div class="ctrl-head"><span>Glow Intensity</span><span class="val">${cur.emissiveIntensity.toFixed(2)}</span></div>
+        <input type="range" data-prop="emissiveIntensity" min="0" max="6" step="0.05" value="${cur.emissiveIntensity}">
+      </div>
+      <div class="ctrl-row" style="margin-bottom:5px;">
+        <div class="ctrl-head"><span>Roughness</span><span class="val">${cur.roughness.toFixed(2)}</span></div>
+        <input type="range" data-prop="roughness" min="0" max="1" step="0.02" value="${cur.roughness}">
+      </div>
+      <div class="ctrl-row" style="margin-bottom:0;">
+        <div class="ctrl-head"><span>Metalness</span><span class="val">${cur.metalness.toFixed(2)}</span></div>
+        <input type="range" data-prop="metalness" min="0" max="1" step="0.02" value="${cur.metalness}">
+      </div>
+    `;
+
+    card.querySelectorAll('input').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const prop = inp.dataset.prop;
+        if (!draftOverride.materials[matName]) draftOverride.materials[matName] = {};
+        if (inp.type === 'color') {
+          draftOverride.materials[matName][prop] = inp.value.toLowerCase();
+          // If user picks a bright emissive glow color while intensity is 0, nudge intensity to 1.8 for instant feedback!
+          if (prop === 'emissive' && inp.value.toLowerCase() !== '#000000') {
+            const emSlider = card.querySelector('input[data-prop="emissiveIntensity"]');
+            if (parseFloat(emSlider.value) === 0) {
+              emSlider.value = '1.80';
+              emSlider.previousElementSibling.querySelector('.val').textContent = '1.80';
+              draftOverride.materials[matName].emissiveIntensity = 1.8;
+            }
+          }
+        } else {
+          const num = parseFloat(inp.value);
+          draftOverride.materials[matName][prop] = num;
+          inp.previousElementSibling.querySelector('.val').textContent = num.toFixed(2);
+        }
+        applyDraftToViewport();
+      });
+    });
+
+    box.appendChild(card);
+  }
+}
+
+function renderPivotsList(pivots) {
+  const uniq = [...new Set(pivots)].sort();
+  document.getElementById('pivot-count').textContent = String(uniq.length);
+  const el = document.getElementById('pivots-list');
+  if (uniq.length === 0) {
+    el.innerHTML = `<span style="font-size:11px;color:var(--muted);">No named Empty pivots</span>`;
+    return;
+  }
+  el.innerHTML = uniq.map((p) => `<span class="tag">${p}</span>`).join('');
+}
+
+// ── WIRE CONTROLS ──
+document.getElementById('filter-pills').addEventListener('click', (e) => {
+  const btn = e.target.closest('.pill');
+  if (!btn) return;
+  activeFilter = btn.dataset.filter;
+  document.querySelectorAll('#filter-pills .pill').forEach((p) => p.classList.toggle('active', p === btn));
+  renderCatalogList();
+});
+document.getElementById('search-input').addEventListener('input', renderCatalogList);
+document.getElementById('cat-select').addEventListener('change', renderCatalogList);
+document.getElementById('submodel-select').addEventListener('change', (e) => {
+  selectedSub = e.target.value;
+  rebuildDisplayedModel(true);
+});
+
+document.getElementById('light-preset').addEventListener('change', (e) => applyLighting(e.target.value));
+document.getElementById('t-spin').addEventListener('click', (e) => {
+  turntableOn = !turntableOn;
+  e.target.classList.toggle('on', turntableOn);
+  if (turntableOn) { lastFrameTs = 0; requestStudioRender(); }
+  else updateRenderStateTag(false);
+});
+document.getElementById('t-axis').addEventListener('click', (e) => {
+  forwardArrow.visible = !forwardArrow.visible;
+  e.target.classList.toggle('on', forwardArrow.visible);
+  requestStudioRender();
+});
+document.getElementById('t-grid').addEventListener('click', (e) => {
+  gridHelper.visible = !gridHelper.visible;
+  e.target.classList.toggle('on', gridHelper.visible);
+  requestStudioRender();
+});
+document.getElementById('t-wire').addEventListener('click', (e) => {
+  wireframeOn = !wireframeOn;
+  e.target.classList.toggle('on', wireframeOn);
+  applyDraftToViewport();
+});
+document.getElementById('t-bounds').addEventListener('click', (e) => {
+  boundsOn = !boundsOn;
+  e.target.classList.toggle('on', boundsOn);
+  updateBoundsAndArrow();
+  requestStudioRender();
+});
+document.getElementById('t-pivots').addEventListener('click', (e) => {
+  pivotsOn = !pivotsOn;
+  pivotMarkersGroup.visible = pivotsOn;
+  e.target.classList.toggle('on', pivotsOn);
+  requestStudioRender();
+});
+document.getElementById('t-frame').addEventListener('click', autoFrameCurrent);
+
+// Transform sliders
+document.getElementById('ctl-scale').addEventListener('input', (e) => {
+  if (!draftOverride) return;
+  draftOverride.scale = parseFloat(e.target.value);
+  document.getElementById('val-scale').textContent = `${draftOverride.scale.toFixed(2)}x`;
+  applyDraftToViewport();
+});
+document.getElementById('ctl-yoff').addEventListener('input', (e) => {
+  if (!draftOverride) return;
+  draftOverride.yOffset = parseFloat(e.target.value);
+  document.getElementById('val-yoff').textContent = `${draftOverride.yOffset >= 0 ? '+' : ''}${draftOverride.yOffset.toFixed(2)} m`;
+  applyDraftToViewport();
+});
+document.getElementById('ctl-yaw').addEventListener('input', (e) => {
+  if (!draftOverride) return;
+  draftOverride.yawDeg = parseFloat(e.target.value);
+  document.getElementById('val-yaw').textContent = `${draftOverride.yawDeg}°`;
+  applyDraftToViewport();
+});
+document.getElementById('ctl-flat').addEventListener('change', (e) => {
+  if (!draftOverride) return;
+  draftOverride.flatShading = !!e.target.checked;
+  applyDraftToViewport();
+});
+
+// Save to Live Game (overrides.json!)
+document.getElementById('btn-save-live').addEventListener('click', async () => {
+  const key = currentOverrideKey();
+  if (!key || !draftOverride) return;
+  try {
+    const res = await fetch(`${API}?action=save_override`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key, override: draftOverride }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data?.error || 'Save failed');
+    scanData = data;
+    selectedModel = scanData.models.find((m) => m.name === selectedModel.name) || selectedModel;
+    updateCountsAndCategories();
+    renderCatalogList();
+    renderMatcherCard();
+    renderTransformControls(true);
+    document.getElementById('btn-reset-orig').disabled = false;
+    showToast(`Saved live override for ${key}! Refresh SoarT to see it live.`);
+  } catch (err) {
+    showToast(err.message, true);
+  }
+});
+
+// 1-Click Reset to Original GLB!
+document.getElementById('btn-reset-orig').addEventListener('click', async () => {
+  const key = currentOverrideKey();
+  if (!key) return;
+  try {
+    const res = await fetch(`${API}?action=reset_override`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data?.error || 'Reset failed');
+    scanData = data;
+    selectedModel = scanData.models.find((m) => m.name === selectedModel.name) || selectedModel;
+    updateCountsAndCategories();
+    renderCatalogList();
+    renderMatcherCard();
+    rebuildDisplayedModel(false);
+    showToast(`Reset ${key} back to untouched Blender GLB!`);
+  } catch (err) {
+    showToast(err.message, true);
+  }
+});
+
+// Save Review Status & Lock Approved Hash
+document.getElementById('btn-save-review').addEventListener('click', async () => {
+  if (!selectedModel) return;
+  try {
+    const res = await fetch(`${API}?action=set_review`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: selectedModel.name,
+        status: document.getElementById('review-status').value,
+        note: document.getElementById('review-note').value,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data?.error || 'Review save failed');
+    scanData = data;
+    selectedModel = scanData.models.find((m) => m.name === selectedModel.name) || selectedModel;
+    updateCountsAndCategories();
+    renderCatalogList();
+    renderMatcherCard();
+    showToast(`Review saved for ${selectedModel.name}.`);
+  } catch (err) {
+    showToast(err.message, true);
+  }
+});
+
+// Rescan Disk & Approve All Baseline
+document.getElementById('btn-rescan').addEventListener('click', async () => {
+  showToast('Rescanning /assets/models & JS scripts...');
+  await fetchScan();
+  if (selectedModel && selectedModel.on_disk) selectModel(selectedModel);
+  showToast('Rescan complete — hashes & Matcher synced.');
+});
+
+document.getElementById('btn-approve-all').addEventListener('click', async () => {
+  try {
+    const res = await fetch(`${API}?action=approve_all`, { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data?.error || 'Approve failed');
+    scanData = data;
+    updateCountsAndCategories();
+    renderCatalogList();
+    if (selectedModel) {
+      selectedModel = scanData.models.find((m) => m.name === selectedModel.name) || selectedModel;
+      renderMatcherCard();
+    }
+    showToast(`Baseline locked for all ${scanData.counts.total} models!`);
+  } catch (err) {
+    showToast(err.message, true);
+  }
+});
+
+// Boot!
+resizeViewport();
+fetchScan();
+</script>
+</body>
+</html>
